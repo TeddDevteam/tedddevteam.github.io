@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8-BIT SUDOKU</title>
+  <meta name="description" content="두뇌를 자극하는 레트로 8비트 스도쿠 퍼즐! 초급·중급·고급 난이도 지원" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT SUDOKU — Retro Brain Puzzle" />
+  <meta property="og:description" content="두뇌를 자극하는 레트로 8비트 스도쿠 퍼즐! 초급·중급·고급 난이도 지원" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-sudoku.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #090814;
+      --card: #15122e;
+      --border: #443c7a;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --mint: #00e436;
+      --danger: #ff004d;
+      --cell-bg: #211c47;
+      --cell-sel: #3b327d;
+      --cell-rel: #2a245c;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 4px 4px 0 #000;
+      padding: 14px;
+      max-width: 440px;
+      width: 100%;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 8px;
+    }
+    .title { font-size: 15px; font-weight: 900; color: var(--gold); }
+    .diff-row { display: flex; gap: 5px; }
+    .btn {
+      background: #0f0d22;
+      color: #9f99c9;
+      border: 2px solid var(--border);
+      padding: 4px 8px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+    }
+    .btn.active { border-color: var(--gold); color: var(--gold); background: #2b2559; }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0b091c;
+      border: 2px solid var(--border);
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .mistakes { color: var(--danger); }
+    .timer { color: var(--cyan); }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      background: #000;
+      border: 3px solid var(--border);
+      gap: 1px;
+      margin-bottom: 12px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      background: var(--cell-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .cell.given { color: #f4f4ff; }
+    .cell.user { color: var(--cyan); }
+    .cell.error { color: var(--danger); background: #4a0d20 !important; }
+    .cell.selected { background: var(--cell-sel) !important; outline: 2px solid var(--gold); z-index: 2; }
+    .cell.related { background: var(--cell-rel); }
+    .cell.same-num { background: #3c3475; }
+
+    /* 3x3 Box borders */
+    .cell:nth-child(3n) { border-right: 2px solid #5d5399; }
+    .cell:nth-child(9n) { border-right: none; }
+    .cell:nth-child(n+19):nth-child(-n+27),
+    .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #5d5399; }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .key-btn {
+      aspect-ratio: 1;
+      background: #1b173e;
+      border: 2px solid var(--border);
+      color: var(--gold);
+      font: 900 16px var(--font);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .key-btn:active { background: var(--gold); color: #000; }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .act-btn {
+      flex: 1;
+      background: #1b173e;
+      border: 2px solid var(--border);
+      color: #d2cdfa;
+      padding: 8px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+      text-align: center;
+    }
+    .act-btn:active { background: #3b327d; }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <span class="title">🧩 8-BIT SUDOKU</span>
+      <div class="diff-row">
+        <button class="btn active" data-diff="easy">EASY</button>
+        <button class="btn" data-diff="med">MED</button>
+        <button class="btn" data-diff="hard">HARD</button>
+        <button class="btn" data-diff="expert">EXPERT</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="mistakes" class="mistakes">ERRORS: 0/3</span>
+      <span id="timer" class="timer">TIME: 00:00</span>
+    </div>
+
+    <div id="grid" class="sudoku-grid"></div>
+
+    <div class="keypad">
+      <button class="key-btn" data-v="1">1</button>
+      <button class="key-btn" data-v="2">2</button>
+      <button class="key-btn" data-v="3">3</button>
+      <button class="key-btn" data-v="4">4</button>
+      <button class="key-btn" data-v="5">5</button>
+      <button class="key-btn" data-v="6">6</button>
+      <button class="key-btn" data-v="7">7</button>
+      <button class="key-btn" data-v="8">8</button>
+      <button class="key-btn" data-v="9">9</button>
+    </div>
+
+    <div class="actions">
+      <button id="btn-erase" class="act-btn">CLEAR (DEL)</button>
+      <button id="btn-hint" class="act-btn">HINT (3)</button>
+      <button id="btn-restart" class="act-btn">NEW GAME</button>
+    </div>
+  </div>
+
+  <script>
+    // Audio Synth
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = AudioCtx ? new AudioCtx() : null;
+    function beep(f, d, type='square') {
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + d);
+      }catch(e){}
+    }
+
+    // Generator & Solver
+    function generateSudoku() {
+      const b = Array.from({length: 9}, () => Array(9).fill(0));
+      fillGrid(b);
+      return b;
+    }
+
+    function isValid(b, r, c, val) {
+      for (let i = 0; i < 9; i++) {
+        if (b[r][i] === val || b[i][c] === val) return false;
+      }
+      const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          if (b[br + i][bc + j] === val) return false;
+        }
+      }
+      return true;
+    }
+
+    function fillGrid(b) {
+      const nums = [1,2,3,4,5,6,7,8,9];
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (b[r][c] === 0) {
+            nums.sort(() => Math.random() - 0.5);
+            for (let val of nums) {
+              if (isValid(b, r, c, val)) {
+                b[r][c] = val;
+                if (fillGrid(b)) return true;
+                b[r][c] = 0;
+              }
+            }
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    let solution = [];
+    let puzzle = [];
+    let userGrid = [];
+    let selectedCell = null;
+    let errors = 0;
+    let hintsLeft = 3;
+    let seconds = 0;
+    let timerId = null;
+    let curDiff = 'easy';
+
+    const elGrid = document.getElementById('grid');
+    const elTimer = document.getElementById('timer');
+    const elMistakes = document.getElementById('mistakes');
+    const elHint = document.getElementById('btn-hint');
+
+    function init(diff) {
+      curDiff = diff;
+      clearInterval(timerId);
+      seconds = 0;
+      errors = 0;
+      hintsLeft = 3;
+      selectedCell = null;
+      elMistakes.textContent = `ERRORS: 0/3`;
+      elHint.textContent = `HINT (${hintsLeft})`;
+
+      solution = generateSudoku();
+      const removeCounts = { easy: 30, med: 42, hard: 52, expert: 58 }[diff] || 42;
+      puzzle = solution.map(row => [...row]);
+
+      let removed = 0;
+      while (removed < removeCounts) {
+        const r = Math.floor(Math.random() * 9);
+        const c = Math.floor(Math.random() * 9);
+        if (puzzle[r][c] !== 0) {
+          puzzle[r][c] = 0;
+          removed++;
+        }
+      }
+      userGrid = puzzle.map(row => [...row]);
+
+      renderGrid();
+      startTimer();
+    }
+
+    function renderGrid() {
+      elGrid.innerHTML = '';
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          const val = userGrid[r][c];
+          if (val !== 0) {
+            cell.textContent = val;
+            cell.classList.add(puzzle[r][c] !== 0 ? 'given' : 'user');
+          }
+          cell.addEventListener('click', () => select(r, c));
+          elGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function select(r, c) {
+      selectedCell = { r, c };
+      beep(600, 0.03);
+      highlight();
+    }
+
+    function highlight() {
+      const cells = elGrid.querySelectorAll('.cell');
+      cells.forEach(el => {
+        el.classList.remove('selected', 'related', 'same-num');
+        const r = parseInt(el.dataset.r);
+        const c = parseInt(el.dataset.c);
+        if (selectedCell) {
+          const isSelected = r === selectedCell.r && c === selectedCell.c;
+          const isSameRow = r === selectedCell.r;
+          const isSameCol = c === selectedCell.c;
+          const isSameBox = Math.floor(r/3) === Math.floor(selectedCell.r/3) && Math.floor(c/3) === Math.floor(selectedCell.c/3);
+          const selVal = userGrid[selectedCell.r][selectedCell.c];
+
+          if (isSelected) el.classList.add('selected');
+          else if (isSameRow || isSameCol || isSameBox) el.classList.add('related');
+          if (selVal !== 0 && userGrid[r][c] === selVal) el.classList.add('same-num');
+        }
+      });
+    }
+
+    function inputVal(num) {
+      if (!selectedCell) return;
+      const { r, c } = selectedCell;
+      if (puzzle[r][c] !== 0) return; // Cannot edit givens
+
+      const cellEl = elGrid.children[r * 9 + c];
+      if (solution[r][c] === num) {
+        userGrid[r][c] = num;
+        cellEl.textContent = num;
+        cellEl.classList.remove('error');
+        cellEl.classList.add('user');
+        beep(520 + num * 40, 0.05);
+        checkWin();
+      } else {
+        errors++;
+        elMistakes.textContent = `ERRORS: ${errors}/3`;
+        cellEl.textContent = num;
+        cellEl.classList.add('error');
+        beep(180, 0.2, 'sawtooth');
+        if (errors >= 3) {
+          alert('GAME OVER! 3번의 실수를 범했습니다.');
+          init(curDiff);
+          return;
+        }
+      }
+      highlight();
+    }
+
+    function erase() {
+      if (!selectedCell) return;
+      const { r, c } = selectedCell;
+      if (puzzle[r][c] !== 0) return;
+      userGrid[r][c] = 0;
+      const cellEl = elGrid.children[r * 9 + c];
+      cellEl.textContent = '';
+      cellEl.classList.remove('error', 'user');
+      beep(350, 0.03);
+      highlight();
+    }
+
+    function useHint() {
+      if (!selectedCell || hintsLeft <= 0) return;
+      const { r, c } = selectedCell;
+      if (userGrid[r][c] === solution[r][c]) return;
+
+      hintsLeft--;
+      elHint.textContent = `HINT (${hintsLeft})`;
+      inputVal(solution[r][c]);
+      beep(880, 0.1);
+    }
+
+    function checkWin() {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (userGrid[r][c] !== solution[r][c]) return;
+        }
+      }
+      clearInterval(timerId);
+      beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200);
+      setTimeout(() => alert('🎉 축하합니다! 스도쿠를 완벽히 해결했습니다!'), 250);
+    }
+
+    function startTimer() {
+      timerId = setInterval(() => {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        elTimer.textContent = `TIME: ${m}:${s}`;
+      }, 1000);
+    }
+
+    // Input handlers
+    document.querySelectorAll('.key-btn').forEach(b => b.addEventListener('click', () => inputVal(parseInt(b.dataset.v))));
+    document.getElementById('btn-erase').addEventListener('click', erase);
+    document.getElementById('btn-hint').addEventListener('click', useHint);
+    document.getElementById('btn-restart').addEventListener('click', () => init(curDiff));
+
+    document.querySelectorAll('.diff-row .btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.diff-row .btn').forEach(btn => btn.classList.remove('active'));
+        b.classList.add('active');
+        init(b.dataset.diff);
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key >= '1' && e.key <= '9') inputVal(parseInt(e.key));
+      else if (e.key === 'Backspace' || e.key === 'Delete') erase();
+      else if (e.key === 'ArrowUp' && selectedCell && selectedCell.r > 0) select(selectedCell.r - 1, selectedCell.c);
+      else if (e.key === 'ArrowDown' && selectedCell && selectedCell.r < 8) select(selectedCell.r + 1, selectedCell.c);
+      else if (e.key === 'ArrowLeft' && selectedCell && selectedCell.c > 0) select(selectedCell.r, selectedCell.c - 1);
+      else if (e.key === 'ArrowRight' && selectedCell && selectedCell.c < 8) select(selectedCell.r, selectedCell.c + 1);
+    });
+
+    init('easy');
+  </script>
+</body>
+</html>

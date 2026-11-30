@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8-BIT MINESWEEPER</title>
+  <meta name="description" content="네온 레트로 감성으로 다시 태어난 클래식 지뢰찾기 아케이드! 깃발과 타이머 대결" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT MINESWEEPER — Retro Neon Arcade" />
+  <meta property="og:description" content="네온 레트로 감성으로 다시 태어난 클래식 지뢰찾기 아케이드! 깃발과 타이머 대결" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-minesweeper.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #0c0a1a;
+      --card: #181534;
+      --border: #4a4382;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --danger: #ff004d;
+      --mint: #00e436;
+      --tile-unrev: #262152;
+      --tile-rev: #110e24;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 4px 4px 0 #000;
+      padding: 14px;
+      max-width: 480px;
+      width: 100%;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 10px;
+    }
+    .title { font-size: 15px; font-weight: 900; color: var(--gold); }
+    .diff-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      background: #110e24;
+      color: #9f99c9;
+      border: 2px solid var(--border);
+      padding: 5px 8px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+    }
+    .btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: #2b2559;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #090714;
+      border: 2px solid var(--border);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .counter { color: var(--danger); font-size: 16px; min-width: 50px; }
+    .timer { color: var(--cyan); font-size: 16px; min-width: 50px; text-align: right; }
+    .face-btn {
+      font-size: 18px;
+      background: #1c183d;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .board-wrap {
+      display: flex;
+      justify-content: center;
+      background: #080713;
+      padding: 8px;
+      border: 2px solid var(--border);
+      overflow-x: auto;
+    }
+    .board {
+      display: grid;
+      gap: 2px;
+    }
+    .cell {
+      width: 28px;
+      height: 28px;
+      background: var(--tile-unrev);
+      border: 2px outset #60579e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .cell:active { border-style: inset; }
+    .cell.revealed {
+      background: var(--tile-rev);
+      border: 1px solid #231f45;
+      cursor: default;
+    }
+    .cell.flagged { color: var(--gold); }
+    .cell.mine { background: #50091d; border-color: var(--danger); }
+    .c1 { color: #29adff; }
+    .c2 { color: #00e436; }
+    .c3 { color: #ff004d; }
+    .c4 { color: #a864ff; }
+    .c5 { color: #ffa300; }
+    .c6 { color: #00e4c6; }
+    .c7 { color: #ffffff; }
+    .c8 { color: #888888; }
+    .mode-toggle {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #9f99c9;
+    }
+    .flag-mode-btn {
+      background: #25204d;
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      padding: 6px 12px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+    }
+    .flag-mode-btn.on { background: var(--gold); color: #0c0a1a; }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <span class="title">💣 8-BIT MINESWEEPER</span>
+      <div class="diff-row">
+        <button class="btn active" data-diff="easy">9x9</button>
+        <button class="btn" data-diff="med">12x12</button>
+        <button class="btn" data-diff="hard">16x16</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="mine-count" class="counter">010</span>
+      <button id="btn-face" class="face-btn">🙂</button>
+      <span id="timer" class="timer">000</span>
+    </div>
+
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+    </div>
+
+    <div class="mode-toggle">
+      <span>좌클릭: 열기 / 우클릭: 깃발</span>
+      <button id="btn-flag-mode" class="flag-mode-btn">🚩 FLAG: OFF</button>
+    </div>
+  </div>
+
+  <script>
+    // Lightweight Sound Synthesizer (Zero External Assets)
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq, dur, type='square') {
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + dur);
+      } catch(e){}
+    }
+
+    const DIFFS = {
+      easy: { r: 9, c: 9, m: 10, size: 30 },
+      med: { r: 12, c: 12, m: 22, size: 24 },
+      hard: { r: 16, c: 16, m: 40, size: 19 }
+    };
+
+    let curDiff = 'easy';
+    let rows, cols, totalMines;
+    let board = [];
+    let state = 'ready'; // ready, playing, won, lost
+    let timerId = null;
+    let seconds = 0;
+    let flagMode = false;
+    let flagsPlaced = 0;
+
+    const elBoard = document.getElementById('board');
+    const elMines = document.getElementById('mine-count');
+    const elTimer = document.getElementById('timer');
+    const elFace = document.getElementById('btn-face');
+    const elFlagMode = document.getElementById('btn-flag-mode');
+
+    function init(diffKey) {
+      curDiff = diffKey;
+      const d = DIFFS[curDiff];
+      rows = d.r; cols = d.c; totalMines = d.m;
+      board = [];
+      state = 'ready';
+      clearInterval(timerId);
+      seconds = 0;
+      flagsPlaced = 0;
+      elTimer.textContent = '000';
+      elMines.textContent = String(totalMines).padStart(3, '0');
+      elFace.textContent = '🙂';
+
+      elBoard.style.gridTemplateColumns = `repeat(${cols}, ${d.size}px)`;
+      elBoard.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        board[r] = [];
+        for (let c = 0; c < cols; c++) {
+          const el = document.createElement('div');
+          el.className = 'cell';
+          el.style.width = `${d.size}px`;
+          el.style.height = `${d.size}px`;
+          el.dataset.r = r;
+          el.dataset.c = c;
+          elBoard.appendChild(el);
+
+          board[r][c] = {
+            r, c, isMine: false, revealed: false, flagged: false, count: 0, el
+          };
+
+          el.addEventListener('click', (e) => onCellClick(r, c));
+          el.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+        }
+      }
+    }
+
+    function plantMines(firstR, firstC) {
+      let placed = 0;
+      while (placed < totalMines) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        // Guarantee first click and immediate neighbors are mine-free
+        if (!board[r][c].isMine && (Math.abs(r - firstR) > 1 || Math.abs(c - firstC) > 1)) {
+          board[r][c].isMine = true;
+          placed++;
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!board[r][c].isMine) {
+            let cnt = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc].isMine) cnt++;
+              }
+            }
+            board[r][c].count = cnt;
+          }
+        }
+      }
+    }
+
+    function startTimer() {
+      timerId = setInterval(() => {
+        seconds = Math.min(999, seconds + 1);
+        elTimer.textContent = String(seconds).padStart(3, '0');
+      }, 1000);
+    }
+
+    function onCellClick(r, c) {
+      if (state === 'won' || state === 'lost') return;
+      if (flagMode) { toggleFlag(r, c); return; }
+
+      const cell = board[r][c];
+      if (cell.flagged || cell.revealed) return;
+
+      if (state === 'ready') {
+        state = 'playing';
+        plantMines(r, c);
+        startTimer();
+      }
+
+      reveal(r, c);
+    }
+
+    function reveal(r, c) {
+      const cell = board[r][c];
+      if (cell.revealed || cell.flagged) return;
+
+      cell.revealed = true;
+      cell.el.classList.add('revealed');
+
+      if (cell.isMine) {
+        cell.el.classList.add('mine');
+        cell.el.textContent = '💣';
+        gameOver(false);
+        return;
+      }
+
+      beep(400 + cell.count * 60, 0.04);
+
+      if (cell.count > 0) {
+        cell.el.textContent = cell.count;
+        cell.el.classList.add(`c${cell.count}`);
+      } else {
+        // Flood fill empty neighbors
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+              if (!board[nr][nc].revealed) reveal(nr, nc);
+            }
+          }
+        }
+      }
+      checkWin();
+    }
+
+    function toggleFlag(r, c) {
+      if (state !== 'playing' && state !== 'ready') return;
+      const cell = board[r][c];
+      if (cell.revealed) return;
+
+      cell.flagged = !cell.flagged;
+      cell.el.classList.toggle('flagged', cell.flagged);
+      cell.el.textContent = cell.flagged ? '🚩' : '';
+      flagsPlaced += cell.flagged ? 1 : -1;
+      elMines.textContent = String(Math.max(-99, totalMines - flagsPlaced)).padStart(3, '0');
+      beep(cell.flagged ? 650 : 350, 0.03);
+      checkWin();
+    }
+
+    function checkWin() {
+      let unrevealedSafe = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!board[r][c].isMine && !board[r][c].revealed) unrevealedSafe++;
+        }
+      }
+      if (unrevealedSafe === 0) gameOver(true);
+    }
+
+    function gameOver(won) {
+      clearInterval(timerId);
+      state = won ? 'won' : 'lost';
+      elFace.textContent = won ? '😎' : '😵';
+
+      if (won) {
+        beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200);
+      } else {
+        beep(140, 0.3, 'sawtooth');
+        // Reveal all mines
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = board[r][c];
+            if (cell.isMine && !cell.flagged) {
+              cell.el.classList.add('revealed', 'mine');
+              cell.el.textContent = '💣';
+            }
+          }
+        }
+      }
+    }
+
+    // UI Listeners
+    elFace.addEventListener('click', () => { beep(500, 0.05); init(curDiff); });
+    elFlagMode.addEventListener('click', () => {
+      flagMode = !flagMode;
+      elFlagMode.classList.toggle('on', flagMode);
+      elFlagMode.textContent = flagMode ? '🚩 FLAG: ON' : '🚩 FLAG: OFF';
+      beep(flagMode ? 700 : 450, 0.04);
+    });
+
+    document.querySelectorAll('.diff-row .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-row .btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        init(btn.dataset.diff);
+      });
+    });
+
+    init('easy');
+  </script>
+</body>
+</html>
