@@ -184,20 +184,79 @@
   </div>
 
   <script>
-    // Lightweight Sound Synthesizer (Zero External Assets)
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    function beep(freq, dur, type='square') {
-      if (!ctx) return;
+    // Lightweight Sound Synthesizer with Master Compressor & Volume Limiter
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudioOutput() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -20;
+        masterComp.knee.value = 25;
+        masterComp.ratio.value = 14;
+        masterComp.attack.value = 0.003;
+        masterComp.release.value = 0.15;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.12; // Comfortable, pleasant volume
+
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function beep(freq, dur, type='triangle', gainVol=0.08) {
+      const out = getAudioOutput();
+      if (!out || !audioCtx) return;
       try {
-        if (ctx.state === 'suspended') ctx.resume();
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
         o.type = type;
-        o.frequency.value = freq;
-        g.gain.setValueAtTime(0.08, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + dur);
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(gainVol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g);
+        g.connect(out);
+        o.start(now);
+        o.stop(now + dur);
+      } catch(e){}
+    }
+
+    // Single tile reveal sound
+    function playSingleReveal(count) {
+      beep(420 + count * 45, 0.05, 'triangle', 0.06);
+    }
+
+    // Cascade clear sound (When multiple empty cells clear all at once)
+    function playCascadeReveal(count) {
+      const out = getAudioOutput();
+      if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const notes = [440, 554, 659];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.045;
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.05, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+          o.connect(g);
+          g.connect(out);
+          o.start(t);
+          o.stop(t + 0.13);
+        });
       } catch(e){}
     }
 
@@ -309,40 +368,52 @@
         startTimer();
       }
 
-      reveal(r, c);
-    }
+      let revealedCount = 0;
+      let hitMine = false;
 
-    function reveal(r, c) {
-      const cell = board[r][c];
-      if (cell.revealed || cell.flagged) return;
+      function doReveal(curR, curC) {
+        const item = board[curR][curC];
+        if (item.revealed || item.flagged) return;
 
-      cell.revealed = true;
-      cell.el.classList.add('revealed');
+        item.revealed = true;
+        item.el.classList.add('revealed');
+        revealedCount++;
 
-      if (cell.isMine) {
-        cell.el.classList.add('mine');
-        cell.el.textContent = '💣';
-        gameOver(false);
-        return;
-      }
+        if (item.isMine) {
+          item.el.classList.add('mine');
+          item.el.textContent = '💣';
+          hitMine = true;
+          return;
+        }
 
-      beep(400 + cell.count * 60, 0.04);
-
-      if (cell.count > 0) {
-        cell.el.textContent = cell.count;
-        cell.el.classList.add(`c${cell.count}`);
-      } else {
-        // Flood fill empty neighbors
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            const nr = r + dr, nc = c + dc;
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-              if (!board[nr][nc].revealed) reveal(nr, nc);
+        if (item.count > 0) {
+          item.el.textContent = item.count;
+          item.el.classList.add(`c${item.count}`);
+        } else {
+          // Flood fill empty neighbors
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = curR + dr, nc = curC + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                if (!board[nr][nc].revealed) doReveal(nr, nc);
+              }
             }
           }
         }
       }
-      checkWin();
+
+      doReveal(r, c);
+
+      if (hitMine) {
+        gameOver(false);
+      } else {
+        if (revealedCount === 1) {
+          playSingleReveal(cell.count);
+        } else if (revealedCount > 1) {
+          playCascadeReveal(revealedCount);
+        }
+        checkWin();
+      }
     }
 
     function toggleFlag(r, c) {
@@ -355,7 +426,7 @@
       cell.el.textContent = cell.flagged ? '🚩' : '';
       flagsPlaced += cell.flagged ? 1 : -1;
       elMines.textContent = String(Math.max(-99, totalMines - flagsPlaced)).padStart(3, '0');
-      beep(cell.flagged ? 650 : 350, 0.03);
+      beep(cell.flagged ? 650 : 380, 0.04, 'sine', 0.07);
       checkWin();
     }
 
@@ -375,9 +446,11 @@
       elFace.textContent = won ? '😎' : '😵';
 
       if (won) {
-        beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200);
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          setTimeout(() => beep(f, 0.12, 'triangle', 0.08), idx * 90);
+        });
       } else {
-        beep(140, 0.3, 'sawtooth');
+        beep(130, 0.28, 'sawtooth', 0.09);
         // Reveal all mines
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
