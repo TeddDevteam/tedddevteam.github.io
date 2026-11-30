@@ -575,6 +575,8 @@
             spawnDrop(b.x, b.y);
             sfxBrick(600);
             hit = true;
+            updateHud();
+            checkStageClear();
             break;
           }
         }
@@ -679,6 +681,11 @@
         } else {
           balls = [createBall(paddle.x + paddle.w / 2, paddle.y - 6, 0, 0, true)];
         }
+      }
+
+      // Stage clear safeguard
+      if (!isGameOver && bricks.length > 0 && bricks.every(b => !b.alive)) {
+        checkStageClear();
       }
     }
 
