@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8-BIT CYBER PONG</title>
+  <meta name="description" content="전설의 퐁(Pong)이 네온 사이버 대전으로 부활했다! 인공지능(AI)을 상대로 광속 랠리 대결에 도전하세요" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT CYBER PONG" />
+  <meta property="og:description" content="전설의 퐁(Pong)이 네온 사이버 대전으로 부활했다! 인공지능(AI)을 상대로 광속 랠리 대결에 도전하세요" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-cyber-pong.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #070512;
+      --card: #14112e;
+      --card-inner: #0b0922;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: none;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 25px rgba(41, 173, 255, 0.15), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .diff-select {
+      background: #25204d;
+      color: var(--cyan);
+      border: 2px solid var(--cyan);
+      font: 900 11px var(--font);
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+    .scoreboard {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .ai-score { color: var(--pink); }
+    .player-score { color: var(--cyan); }
+    .rally-txt { color: var(--gold); font-size: 11px; }
+
+    /* Canvas Wrap */
+    .canvas-wrap {
+      position: relative;
+      background: #04030a;
+      border: 3px solid var(--border);
+      margin: 0 auto 10px;
+      width: 360px;
+      height: 480px;
+      max-width: 100%;
+      overflow: hidden;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.9);
+      cursor: crosshair;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 8px 4px;
+      font: 900 12px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 0 0 0 #000; }
+    .retro-btn.highlight { border-color: var(--cyan); color: var(--cyan); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+
+    /* Modal Overlay */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .overlay-modal.active { display: flex; }
+    .modal-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+    .modal-title.win { color: var(--cyan); text-shadow: 0 0 10px rgba(41,173,255,0.6); }
+    .modal-title.over { color: var(--pink); text-shadow: 0 0 10px rgba(255,0,77,0.6); }
+    .modal-body { font-size: 13px; line-height: 1.6; color: #d6d0ff; margin-bottom: 16px; }
+
+    @media (max-width: 400px) {
+      .canvas-wrap { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">🏓 CYBER PONG</div>
+      <select id="diff-select" class="diff-select">
+        <option value="easy">AI: CASUAL</option>
+        <option value="normal" selected>AI: PRO</option>
+        <option value="hard">AI: CYBER GOD</option>
+      </select>
+    </div>
+
+    <div class="scoreboard">
+      <span class="ai-score" id="score-ai">AI: 0</span>
+      <span class="rally-txt" id="rally-count">RALLY: 0</span>
+      <span class="player-score" id="score-player">YOU: 0</span>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="game-canvas" width="360" height="480"></canvas>
+
+      <!-- Overlay Modal -->
+      <div id="game-modal" class="overlay-modal">
+        <div class="modal-title" id="modal-title">VICTORY! 🏆</div>
+        <div class="modal-body" id="modal-body">
+          점수: 5 vs 3<br/>
+          최고 연속 랠리: 14회
+        </div>
+        <button id="modal-btn-retry" class="retro-btn highlight" style="padding:8px 16px;">▶ PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-serve" class="retro-btn highlight">🚀 SERVE BALL (SPACE)</button>
+      <button id="btn-restart" class="retro-btn">↻ RESET MATCH</button>
+    </div>
+
+    <div class="guide">
+      화면 하단을 <strong>터치 드래그</strong>하거나 <strong>← → 방향키 / A, D</strong>로 패들을 조종하세요!<br/>
+      공을 패들 모서리로 치면 날카로운 앵글 스매시가 나갑니다. (먼저 5점 승리)
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO SYNTHESIZER ---
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -20;
+        masterComp.ratio.value = 12;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.12;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function sfx(freq, dur, type='triangle', vol=0.08) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + dur);
+      } catch(e){}
+    }
+
+    const sfxPaddleHit = (isPlayer) => sfx(isPlayer ? 580 : 420, 0.05, 'triangle', 0.08);
+    const sfxWall = () => sfx(260, 0.04, 'sine', 0.05);
+    const sfxScore = () => { sfx(659, 0.1, 'sine'); setTimeout(() => sfx(880, 0.14, 'triangle'), 60); };
+    const sfxLosePoint = () => sfx(140, 0.22, 'sawtooth', 0.08);
+    const sfxWin = () => {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => sfx(f, 0.16, 'triangle', 0.09), i * 85));
+    };
+
+    // --- GAME ENGINE ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = 360, H = 480;
+
+    const elAiScore = document.getElementById('score-ai');
+    const elPlayerScore = document.getElementById('score-player');
+    const elRally = document.getElementById('rally-count');
+    const elModal = document.getElementById('game-modal');
+    const elModalTitle = document.getElementById('modal-title');
+    const elModalBody = document.getElementById('modal-body');
+    const elDiff = document.getElementById('diff-select');
+    const elBtnServe = document.getElementById('btn-serve');
+    const elBtnRestart = document.getElementById('btn-restart');
+    const elBtnRetry = document.getElementById('modal-btn-retry');
+
+    const WIN_SCORE = 5;
+    let scorePlayer = 0;
+    let scoreAi = 0;
+    let rallyCount = 0;
+    let maxRally = 0;
+    let isGameOver = false;
+
+    // AI Settings
+    const AI_DIFFICULTY = {
+      easy: { speed: 3.4, errorMargin: 26 },
+      normal: { speed: 4.8, errorMargin: 12 },
+      hard: { speed: 6.2, errorMargin: 3 }
+    };
+
+    // Paddles
+    const PADDLE_W = 68;
+    const PADDLE_H = 10;
+    const player = {
+      x: (W - PADDLE_W) / 2,
+      y: H - 28,
+      w: PADDLE_W,
+      h: PADDLE_H,
+      speed: 6.8,
+      color: '#29adff'
+    };
+    const ai = {
+      x: (W - PADDLE_W) / 2,
+      y: 18,
+      w: PADDLE_W,
+      h: PADDLE_H,
+      color: '#ff004d'
+    };
+
+    // Ball
+    const ball = {
+      x: W / 2,
+      y: H / 2,
+      r: 6,
+      vx: 0,
+      vy: 0,
+      baseSpeed: 4.5,
+      currentSpeed: 4.5,
+      isServed: false,
+      trail: []
+    };
+
+    function resetBall(serveToPlayer=true) {
+      ball.x = W / 2;
+      ball.y = H / 2;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.currentSpeed = ball.baseSpeed;
+      ball.isServed = false;
+      ball.trail = [];
+      rallyCount = 0;
+      elRally.textContent = 'RALLY: 0';
+    }
+
+    function serveBall() {
+      if (ball.isServed || isGameOver) return;
+      ball.isServed = true;
+      const angle = (Math.random() - 0.5) * 0.8;
+      const dirY = Math.random() < 0.5 ? 1 : -1;
+      ball.vx = Math.sin(angle) * ball.baseSpeed;
+      ball.vy = dirY * Math.cos(angle) * ball.baseSpeed;
+      sfx(440, 0.08);
+    }
+
+    function resetMatch() {
+      scorePlayer = 0;
+      scoreAi = 0;
+      maxRally = 0;
+      isGameOver = false;
+      elModal.classList.remove('active');
+      updateScoreboard();
+      resetBall();
+    }
+
+    function updateScoreboard() {
+      elPlayerScore.textContent = `YOU: ${scorePlayer}`;
+      elAiScore.textContent = `AI: ${scoreAi}`;
+      elRally.textContent = `RALLY: ${rallyCount}`;
+    }
+
+    // Keyboard & Drag input
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.key] = true;
+      if (e.key === ' ' || e.key === 'ArrowUp') serveBall();
+    });
+    window.addEventListener('keyup', (e) => keys[e.key] = false);
+
+    let isTouching = false;
+    function updatePaddleX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scale = W / rect.width;
+      const relX = (clientX - rect.left) * scale;
+      player.x = Math.max(0, Math.min(W - player.w, relX - player.w / 2));
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      isTouching = true;
+      updatePaddleX(e.clientX);
+      serveBall();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isTouching) updatePaddleX(e.clientX);
+    });
+    window.addEventListener('mouseup', () => isTouching = false);
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        updatePaddleX(e.touches[0].clientX);
+        serveBall();
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        updatePaddleX(e.touches[0].clientX);
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    function handleEndMatch(playerWon) {
+      isGameOver = true;
+      if (playerWon) {
+        sfxWin();
+        elModalTitle.textContent = 'VICTORY! 🏆';
+        elModalTitle.className = 'modal-title win';
+        elModalBody.innerHTML = `
+          사이버 AI를 꺾고 승리했습니다!<br/>
+          최종 스코어: <strong>${scorePlayer}</strong> : <strong>${scoreAi}</strong><br/>
+          최고 연속 랠리: <strong>${maxRally}</strong> 회
+        `;
+      } else {
+        sfxLosePoint();
+        elModalTitle.textContent = 'DEFEAT 💥';
+        elModalTitle.className = 'modal-title over';
+        elModalBody.innerHTML = `
+          사이버 AI에게 패배했습니다!<br/>
+          최종 스코어: <strong>${scorePlayer}</strong> : <strong>${scoreAi}</strong><br/>
+          난이도를 조절하여 다시 도전해 보세요.
+        `;
+      }
+      setTimeout(() => elModal.classList.add('active'), 350);
+    }
+
+    function update() {
+      if (isGameOver) return;
+
+      // Keyboard Player Control
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+        player.x = Math.max(0, player.x - player.speed);
+      }
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+        player.x = Math.min(W - player.w, player.x + player.speed);
+      }
+
+      // AI Logic
+      const diff = AI_DIFFICULTY[elDiff.value] || AI_DIFFICULTY.normal;
+      const targetX = ball.x - ai.w / 2 + (Math.sin(Date.now() * 0.003) * diff.errorMargin);
+      if (ai.x < targetX) {
+        ai.x = Math.min(targetX, ai.x + diff.speed);
+      } else if (ai.x > targetX) {
+        ai.x = Math.max(targetX, ai.x - diff.speed);
+      }
+      ai.x = Math.max(0, Math.min(W - ai.w, ai.x));
+
+      if (!ball.isServed) return;
+
+      // Ball Motion
+      ball.trail.push({ x: ball.x, y: ball.y });
+      if (ball.trail.length > 7) ball.trail.shift();
+
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      // Side Walls
+      if (ball.x - ball.r < 0) {
+        ball.x = ball.r;
+        ball.vx = Math.abs(ball.vx);
+        sfxWall();
+      }
+      if (ball.x + ball.r > W) {
+        ball.x = W - ball.r;
+        ball.vx = -Math.abs(ball.vx);
+        sfxWall();
+      }
+
+      // Player Paddle Collision
+      if (ball.vy > 0 && ball.y + ball.r >= player.y && ball.y - ball.r <= player.y + player.h &&
+          ball.x >= player.x - 2 && ball.x <= player.x + player.w + 2) {
+        const offset = (ball.x - (player.x + player.w / 2)) / (player.w / 2);
+        const maxAngle = Math.PI * 0.42;
+        const angle = offset * maxAngle;
+        
+        ball.currentSpeed = Math.min(10.5, ball.currentSpeed + 0.22);
+        ball.vx = Math.sin(angle) * ball.currentSpeed;
+        ball.vy = -Math.cos(angle) * ball.currentSpeed;
+        ball.y = player.y - ball.r;
+
+        rallyCount++;
+        if (rallyCount > maxRally) maxRally = rallyCount;
+        elRally.textContent = `RALLY: ${rallyCount}`;
+        sfxPaddleHit(true);
+      }
+
+      // AI Paddle Collision
+      if (ball.vy < 0 && ball.y - ball.r <= ai.y + ai.h && ball.y + ball.r >= ai.y &&
+          ball.x >= ai.x - 2 && ball.x <= ai.x + ai.w + 2) {
+        const offset = (ball.x - (ai.x + ai.w / 2)) / (ai.w / 2);
+        const maxAngle = Math.PI * 0.42;
+        const angle = offset * maxAngle;
+
+        ball.currentSpeed = Math.min(10.5, ball.currentSpeed + 0.22);
+        ball.vx = Math.sin(angle) * ball.currentSpeed;
+        ball.vy = Math.cos(angle) * ball.currentSpeed;
+        ball.y = ai.y + ai.h + ball.r;
+
+        rallyCount++;
+        if (rallyCount > maxRally) maxRally = rallyCount;
+        elRally.textContent = `RALLY: ${rallyCount}`;
+        sfxPaddleHit(false);
+      }
+
+      // Scoring
+      // Ball passed player (AI scores)
+      if (ball.y - ball.r > H) {
+        scoreAi++;
+        sfxLosePoint();
+        updateScoreboard();
+        if (scoreAi >= WIN_SCORE) {
+          handleEndMatch(false);
+        } else {
+          resetBall(false);
+        }
+      }
+      // Ball passed AI (Player scores)
+      if (ball.y + ball.r < 0) {
+        scorePlayer++;
+        sfxScore();
+        updateScoreboard();
+        if (scorePlayer >= WIN_SCORE) {
+          handleEndMatch(true);
+        } else {
+          resetBall(true);
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Dark space arena background
+      ctx.fillStyle = '#060511';
+      ctx.fillRect(0, 0, W, H);
+
+      // Dashed Center Net
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, H / 2);
+      ctx.lineTo(W, H / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Center Court Ring
+      ctx.strokeStyle = 'rgba(41, 173, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 45, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Ball Trail
+      ball.trail.forEach((pos, i) => {
+        const alpha = (i + 1) / (ball.trail.length + 1) * 0.45;
+        ctx.fillStyle = `rgba(255, 236, 39, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, ball.r * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Ball
+      ctx.fillStyle = '#ffec27';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // AI Paddle (Top)
+      ctx.fillStyle = ai.color;
+      ctx.fillRect(ai.x, ai.y, ai.w, ai.h);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ai.x, ai.y, ai.w, ai.h);
+
+      // Player Paddle (Bottom)
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(player.x, player.y, player.w, player.h);
+
+      // Serve Prompt
+      if (!ball.isServed && !isGameOver) {
+        ctx.fillStyle = '#ffec27';
+        ctx.font = '900 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('PRESS SPACE OR TAP TO SERVE', W / 2, H / 2 - 16);
+      }
+
+      requestAnimationFrame(() => {
+        update();
+        draw();
+      });
+    }
+
+    elBtnServe.addEventListener('click', serveBall);
+    elBtnRestart.addEventListener('click', resetMatch);
+    elBtnRetry.addEventListener('click', resetMatch);
+    elDiff.addEventListener('change', () => resetMatch());
+
+    resetMatch();
+    draw();
+  </script>
+</body>
+</html>
