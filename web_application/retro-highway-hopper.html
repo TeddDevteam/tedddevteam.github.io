@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8-BIT HIGHWAY HOPPER</title>
+  <meta name="description" content="전설의 고전 명작 프로거(Frogger)가 8비트 네온 아케이드로 부활했다! 고속도로 자동차와 통나무 강을 건너 개구리를 안전하게 집으로 인도하세요" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT HIGHWAY HOPPER" />
+  <meta property="og:description" content="전설의 고전 명작 프로거(Frogger)가 8비트 네온 아케이드로 부활했다! 고속도로 자동차와 통나무 강을 건너 개구리를 안전하게 집으로 인도하세요" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-highway-hopper.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #070512;
+      --card: #12102b;
+      --card-inner: #0a0820;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 25px rgba(0, 228, 54, 0.2), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--lime);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.5px;
+    }
+    .level-badge {
+      background: #25204d;
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      font: 900 11px var(--font);
+      padding: 3px 8px;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .score-txt { color: var(--gold); }
+    .lives-txt { color: var(--pink); letter-spacing: 2px; }
+    .timer-txt { color: var(--cyan); }
+
+    .canvas-wrap {
+      position: relative;
+      background: #000;
+      border: 3px solid var(--border);
+      margin-bottom: 8px;
+      overflow: hidden;
+      width: 100%;
+      aspect-ratio: 11 / 13;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.8);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* Virtual D-Pad for Mobile */
+    .dpad-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+      max-width: 280px;
+      margin: 0 auto 8px auto;
+    }
+    .dpad-btn {
+      background: #201a47;
+      border: 2px solid var(--border);
+      color: var(--lime);
+      font: 900 18px var(--font);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.08s;
+      border-radius: 4px;
+    }
+    .dpad-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 #000;
+      background: #352a78;
+      border-color: var(--lime);
+    }
+    .dpad-btn.up { grid-column: 2; grid-row: 1; }
+    .dpad-btn.left { grid-column: 1; grid-row: 2; }
+    .dpad-btn.down { grid-column: 2; grid-row: 2; }
+    .dpad-btn.right { grid-column: 3; grid-row: 2; }
+
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 8px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 0 0 0 #000; }
+    .retro-btn.highlight { border-color: var(--lime); color: var(--lime); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+
+    /* Modal Overlay */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .overlay-modal.active { display: flex; }
+    .modal-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+    .modal-title.win { color: var(--gold); text-shadow: 0 0 10px rgba(255,236,39,0.6); }
+    .modal-title.over { color: var(--pink); text-shadow: 0 0 10px rgba(255,0,77,0.6); }
+    .modal-body { font-size: 13px; line-height: 1.6; color: #d6d0ff; margin-bottom: 16px; }
+
+    @media (min-width: 600px) {
+      .dpad-container { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">🐸 HIGHWAY HOPPER</div>
+      <div class="level-badge" id="level-txt">LV. 1</div>
+    </div>
+
+    <div class="status-bar">
+      <span class="score-txt" id="score-txt">SCORE: 0</span>
+      <span class="timer-txt" id="timer-txt">TIME: 45</span>
+      <span class="lives-txt" id="lives-txt">🐸🐸🐸</span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="hopper-canvas" width="440" height="520"></canvas>
+    </div>
+
+    <!-- Virtual D-Pad for Mobile -->
+    <div class="dpad-container">
+      <button class="dpad-btn up" id="btn-up" aria-label="Up">▲</button>
+      <button class="dpad-btn left" id="btn-left" aria-label="Left">◀</button>
+      <button class="dpad-btn down" id="btn-down" aria-label="Down">▼</button>
+      <button class="dpad-btn right" id="btn-right" aria-label="Right">▶</button>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-restart" class="retro-btn">↻ RESTART</button>
+      <button id="btn-pause" class="retro-btn highlight">⏸ PAUSE</button>
+    </div>
+
+    <div class="guide">
+      방향키/WASD 또는 가상 패드로 개구리를 조작하세요!<br/>
+      고속도로를 건너고 통나무를 타서 <strong>5개의 골 홈</strong>을 모두 채우세요!
+    </div>
+
+    <!-- Overlay Modal -->
+    <div id="game-modal" class="overlay-modal">
+      <div id="modal-title" class="modal-title win">STAGE COMPLETE! ⭐</div>
+      <div id="modal-body" class="modal-body">모든 개구리를 안전하게 집으로 인도했습니다!</div>
+      <button id="modal-btn-action" class="retro-btn highlight" style="padding:8px 24px; font-size:14px;">NEXT LEVEL ▶</button>
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO SYNTHESIZER ---
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -18;
+        masterComp.ratio.value = 12;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.12;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function sfx(freq, dur, type='square', vol=0.08) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + dur);
+      } catch(e){}
+    }
+
+    const sfxHop = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(260, now);
+        o.frequency.exponentialRampToValueAtTime(540, now + 0.08);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.09);
+      } catch(e){}
+    };
+
+    const sfxGoal = () => {
+      [440, 554, 659, 880].forEach((f, i) => setTimeout(() => sfx(f, 0.12, 'triangle', 0.09), i * 70));
+    };
+
+    const sfxSquash = () => {
+      sfx(90, 0.28, 'sawtooth', 0.12);
+    };
+
+    const sfxSplash = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(450, now);
+        o.frequency.exponentialRampToValueAtTime(80, now + 0.22);
+        g.gain.setValueAtTime(0.1, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.22);
+      } catch(e){}
+    };
+
+    const sfxWin = () => {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => sfx(f, 0.15, 'square', 0.09), i * 90));
+    };
+
+    // --- GAME ENGINE ---
+    const canvas = document.getElementById('hopper-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const COLS = 11;
+    const ROWS = 13;
+    const CELL_W = canvas.width / COLS; // 40px
+    const CELL_H = canvas.height / ROWS; // 40px
+
+    // Rows layout:
+    // Row 0: Goal Banks (5 homes + grass)
+    // Row 1-5: River (Logs & Turtles)
+    // Row 6: Middle Safe Grass
+    // Row 7-11: Highway (Vehicles)
+    // Row 12: Starting Safe Grass
+
+    let level = 1;
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('retro_frog_high') || '0', 10);
+    let lives = 3;
+    let timeRemaining = 45;
+    let isPaused = false;
+    let isGameOver = false;
+    let lastTime = 0;
+    let timeTickAcc = 0;
+
+    // Frog Entity
+    let frog = {
+      gridX: 5,
+      gridY: 12,
+      x: 5 * CELL_W,
+      y: 12 * CELL_H,
+      targetX: 5 * CELL_W,
+      targetY: 12 * CELL_H,
+      animTimer: 0,
+      facing: 'UP', // UP, DOWN, LEFT, RIGHT
+      onLog: false,
+      dead: false,
+      deathTimer: 0,
+      deathType: '' // 'car' or 'water'
+    };
+
+    // Goals: 5 home slots in Row 0 at cols 1, 3, 5, 7, 9
+    const GOAL_COLS = [1, 3, 5, 7, 9];
+    let goalsFilled = [false, false, false, false, false];
+
+    // Vehicles & River Objects
+    let lanes = [];
+
+    function initLanes() {
+      lanes = [];
+      const speedMult = 1 + (level - 1) * 0.18;
+
+      // River Lanes (Rows 1 to 5)
+      // Row 1: Logs (Right)
+      lanes.push({
+        row: 1, type: 'log', speed: 1.1 * speedMult, len: 100, gap: 170, color: '#965a25'
+      });
+      // Row 2: Turtles (Left)
+      lanes.push({
+        row: 2, type: 'turtle', speed: -1.4 * speedMult, len: 75, gap: 140, color: '#1ebc73'
+      });
+      // Row 3: Long Logs (Right)
+      lanes.push({
+        row: 3, type: 'log', speed: 2.2 * speedMult, len: 140, gap: 210, color: '#965a25'
+      });
+      // Row 4: Short Logs (Right)
+      lanes.push({
+        row: 4, type: 'log', speed: 1.3 * speedMult, len: 80, gap: 130, color: '#965a25'
+      });
+      // Row 5: Turtles (Left)
+      lanes.push({
+        row: 5, type: 'turtle', speed: -1.7 * speedMult, len: 85, gap: 150, color: '#1ebc73'
+      });
+
+      // Highway Lanes (Rows 7 to 11)
+      // Row 7: Race Cars (Right)
+      lanes.push({
+        row: 7, type: 'car', speed: 2.8 * speedMult, len: 45, gap: 200, color: '#ff004d', shape: 'racer'
+      });
+      // Row 8: Semi Trucks (Left)
+      lanes.push({
+        row: 8, type: 'car', speed: -1.2 * speedMult, len: 75, gap: 180, color: '#ffec27', shape: 'truck'
+      });
+      // Row 9: Sedans (Right)
+      lanes.push({
+        row: 9, type: 'car', speed: 1.6 * speedMult, len: 40, gap: 130, color: '#29adff', shape: 'sedan'
+      });
+      // Row 10: Bulldozers (Left)
+      lanes.push({
+        row: 10, type: 'car', speed: -1.0 * speedMult, len: 50, gap: 140, color: '#ffa300', shape: 'dozer'
+      });
+      // Row 11: Sports Cars (Right)
+      lanes.push({
+        row: 11, type: 'car', speed: 2.0 * speedMult, len: 42, gap: 150, color: '#ff77a8', shape: 'racer'
+      });
+
+      // Spawn initial objects
+      lanes.forEach(lane => {
+        lane.objects = [];
+        let x = 0;
+        while (x < canvas.width + lane.gap) {
+          lane.objects.push({ x: x });
+          x += lane.len + lane.gap;
+        }
+      });
+    }
+
+    function resetFrog() {
+      frog.gridX = 5;
+      frog.gridY = 12;
+      frog.x = 5 * CELL_W;
+      frog.y = 12 * CELL_H;
+      frog.targetX = frog.x;
+      frog.targetY = frog.y;
+      frog.animTimer = 0;
+      frog.facing = 'UP';
+      frog.onLog = false;
+      frog.dead = false;
+      frog.deathTimer = 0;
+      frog.deathType = '';
+      timeRemaining = 45;
+    }
+
+    function resetGame(fullReset = true) {
+      if (fullReset) {
+        level = 1;
+        score = 0;
+        lives = 3;
+      }
+      goalsFilled = [false, false, false, false, false];
+      isPaused = false;
+      isGameOver = false;
+      initLanes();
+      resetFrog();
+      updateUI();
+      document.getElementById('game-modal').classList.remove('active');
+    }
+
+    function updateUI() {
+      document.getElementById('level-txt').textContent = `LV. ${level}`;
+      document.getElementById('score-txt').textContent = `SCORE: ${score}`;
+      document.getElementById('timer-txt').textContent = `TIME: ${timeRemaining}`;
+      document.getElementById('lives-txt').textContent = '🐸'.repeat(Math.max(0, lives));
+    }
+
+    // --- INPUT HANDLING ---
+    function moveFrog(dir) {
+      if (isGameOver || isPaused || frog.dead) return;
+
+      let nx = frog.gridX;
+      let ny = frog.gridY;
+
+      if (dir === 'UP') { ny--; frog.facing = 'UP'; }
+      else if (dir === 'DOWN') { ny++; frog.facing = 'DOWN'; }
+      else if (dir === 'LEFT') { nx--; frog.facing = 'LEFT'; }
+      else if (dir === 'RIGHT') { nx++; frog.facing = 'RIGHT'; }
+
+      // Boundaries
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+
+      // Special Check for Row 0 (Goals Bank)
+      if (ny === 0) {
+        const goalIdx = GOAL_COLS.indexOf(nx);
+        if (goalIdx === -1 || goalsFilled[goalIdx]) {
+          // Hit the impassable bush or already filled home!
+          return;
+        }
+      }
+
+      frog.gridX = nx;
+      frog.gridY = ny;
+      frog.targetX = nx * CELL_W;
+      frog.targetY = ny * CELL_H;
+      frog.animTimer = 1;
+      sfxHop();
+
+      // Forward step score
+      if (dir === 'UP') {
+        score += 10;
+        updateUI();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') { e.preventDefault(); moveFrog('UP'); }
+      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); moveFrog('DOWN'); }
+      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); moveFrog('LEFT'); }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); moveFrog('RIGHT'); }
+      else if (k === ' ' || k === 'p') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
+    // Touch D-Pad
+    document.getElementById('btn-up').addEventListener('click', () => moveFrog('UP'));
+    document.getElementById('btn-left').addEventListener('click', () => moveFrog('LEFT'));
+    document.getElementById('btn-down').addEventListener('click', () => moveFrog('DOWN'));
+    document.getElementById('btn-right').addEventListener('click', () => moveFrog('RIGHT'));
+
+    // Swipe controls on canvas
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length > 0) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (Math.max(absX, absY) > 25) {
+          if (absX > absY) {
+            moveFrog(dx > 0 ? 'RIGHT' : 'LEFT');
+          } else {
+            moveFrog(dy > 0 ? 'DOWN' : 'UP');
+          }
+        }
+      }
+    }, { passive: true });
+
+    function togglePause() {
+      if (isGameOver) return;
+      isPaused = !isPaused;
+      document.getElementById('btn-pause').textContent = isPaused ? '▶ RESUME' : '⏸ PAUSE';
+    }
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-restart').addEventListener('click', () => resetGame(true));
+
+    // --- GAME LOOP & UPDATES ---
+    function update(dt) {
+      if (isGameOver || isPaused) return;
+
+      // Handle Death Animation
+      if (frog.dead) {
+        frog.deathTimer -= dt;
+        if (frog.deathTimer <= 0) {
+          lives--;
+          updateUI();
+          if (lives <= 0) {
+            handleGameOver(false);
+          } else {
+            resetFrog();
+          }
+        }
+        return;
+      }
+
+      // Time countdown
+      timeTickAcc += dt;
+      if (timeTickAcc >= 1.0) {
+        timeTickAcc = 0;
+        timeRemaining--;
+        updateUI();
+        if (timeRemaining <= 0) {
+          killFrog('water'); // Out of time
+          return;
+        }
+      }
+
+      // Update Moving Lanes
+      lanes.forEach(lane => {
+        lane.objects.forEach(obj => {
+          obj.x += lane.speed * dt * 60;
+          if (lane.speed > 0 && obj.x > canvas.width) {
+            // Find leftmost
+            let minX = Math.min(...lane.objects.map(o => o.x));
+            obj.x = minX - lane.len - lane.gap;
+          } else if (lane.speed < 0 && obj.x + lane.len < 0) {
+            // Find rightmost
+            let maxX = Math.max(...lane.objects.map(o => o.x));
+            obj.x = maxX + lane.len + lane.gap;
+          }
+        });
+      });
+
+      // Smooth Frog movement towards target
+      frog.x += (frog.targetX - frog.x) * 0.4;
+      frog.y += (frog.targetY - frog.y) * 0.4;
+      if (frog.animTimer > 0) frog.animTimer -= dt * 6;
+
+      // Frog Row Logic
+      const frogRow = frog.gridY;
+      const frogCenterX = frog.x + CELL_W / 2;
+      const frogCenterY = frog.y + CELL_H / 2;
+
+      // 1. Highway Check (Rows 7 to 11)
+      if (frogRow >= 7 && frogRow <= 11) {
+        const lane = lanes.find(l => l.row === frogRow);
+        if (lane) {
+          for (let obj of lane.objects) {
+            // Hitbox
+            const carLeft = obj.x + 3;
+            const carRight = obj.x + lane.len - 3;
+            const carTop = lane.row * CELL_H + 4;
+            const carBottom = carTop + CELL_H - 8;
+
+            if (frogCenterX > carLeft && frogCenterX < carRight &&
+                frogCenterY > carTop && frogCenterY < carBottom) {
+              killFrog('car');
+              return;
+            }
+          }
+        }
+      }
+
+      // 2. River Check (Rows 1 to 5)
+      else if (frogRow >= 1 && frogRow <= 5) {
+        const lane = lanes.find(l => l.row === frogRow);
+        let landed = false;
+        let carrierSpeed = 0;
+
+        if (lane) {
+          for (let obj of lane.objects) {
+            const padLeft = obj.x - 2;
+            const padRight = obj.x + lane.len + 2;
+            if (frogCenterX >= padLeft && frogCenterX <= padRight) {
+              landed = true;
+              carrierSpeed = lane.speed * dt * 60;
+              break;
+            }
+          }
+        }
+
+        if (landed) {
+          frog.x += carrierSpeed;
+          frog.targetX += carrierSpeed;
+          frog.gridX = Math.round(frog.x / CELL_W);
+
+          // Edge of screen check
+          if (frog.x < -CELL_W / 2 || frog.x > canvas.width - CELL_W / 2) {
+            killFrog('water');
+            return;
+          }
+        } else {
+          // Fell into the river!
+          killFrog('water');
+          return;
+        }
+      }
+
+      // 3. Goal Bank Check (Row 0)
+      else if (frogRow === 0) {
+        const goalIdx = GOAL_COLS.indexOf(frog.gridX);
+        if (goalIdx !== -1 && !goalsFilled[goalIdx]) {
+          goalsFilled[goalIdx] = true;
+          score += 150 + timeRemaining * 10;
+          sfxGoal();
+          updateUI();
+
+          // Check if all 5 goals filled
+          if (goalsFilled.every(Boolean)) {
+            handleStageWin();
+          } else {
+            resetFrog();
+          }
+        } else {
+          killFrog('water');
+        }
+      }
+    }
+
+    function killFrog(type) {
+      if (frog.dead) return;
+      frog.dead = true;
+      frog.deathType = type;
+      frog.deathTimer = 0.65;
+      if (type === 'car') sfxSquash();
+      else sfxSplash();
+    }
+
+    function handleStageWin() {
+      sfxWin();
+      score += 1000;
+      updateUI();
+      const modal = document.getElementById('game-modal');
+      const mTitle = document.getElementById('modal-title');
+      const mBody = document.getElementById('modal-body');
+      const mBtn = document.getElementById('modal-btn-action');
+
+      mTitle.textContent = `LEVEL ${level} COMPLETE! 🏆`;
+      mTitle.className = 'modal-title win';
+      mBody.innerHTML = `
+        멋진 실력입니다! 모든 개구리가 무사히 집에 도착했습니다.<br/>
+        <strong>현재 점수: ${score}</strong>
+      `;
+      mBtn.textContent = 'NEXT LEVEL ▶';
+      mBtn.onclick = () => {
+        level++;
+        resetGame(false);
+      };
+      modal.classList.add('active');
+    }
+
+    function handleGameOver(won) {
+      isGameOver = true;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('retro_frog_high', highScore);
+      }
+      const modal = document.getElementById('game-modal');
+      const mTitle = document.getElementById('modal-title');
+      const mBody = document.getElementById('modal-body');
+      const mBtn = document.getElementById('modal-btn-action');
+
+      mTitle.textContent = 'GAME OVER 💥';
+      mTitle.className = 'modal-title over';
+      mBody.innerHTML = `
+        모든 라이프를 소진했습니다!<br/>
+        최종 점수: <strong>${score}</strong> | 최고 기록: <strong>${highScore}</strong>
+      `;
+      mBtn.textContent = '↻ PLAY AGAIN';
+      mBtn.onclick = () => resetGame(true);
+      modal.classList.add('active');
+    }
+
+    // --- DRAWING ---
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Draw River (Rows 1 - 5)
+      ctx.fillStyle = '#0a2342';
+      ctx.fillRect(0, CELL_H, canvas.width, 5 * CELL_H);
+
+      // Water ripple lines
+      ctx.strokeStyle = '#124170';
+      ctx.lineWidth = 2;
+      for (let r = 1; r <= 5; r++) {
+        ctx.beginPath();
+        const y = r * CELL_H + CELL_H / 2;
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      // 2. Draw Highway (Rows 7 - 11)
+      ctx.fillStyle = '#14141c';
+      ctx.fillRect(0, 7 * CELL_H, canvas.width, 5 * CELL_H);
+
+      // Road dash separators
+      ctx.strokeStyle = '#443c7d';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 12]);
+      for (let r = 8; r <= 11; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * CELL_H);
+        ctx.lineTo(canvas.width, r * CELL_H);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // 3. Draw Safe Zones: Grass (Row 0, 6, 12)
+      // Bottom Safe Grass (Row 12)
+      drawGrassStrip(12);
+      // Middle Safe Grass (Row 6)
+      drawGrassStrip(6);
+      // Top Goal Bank (Row 0)
+      drawGoalBank();
+
+      // 4. Draw River Objects (Logs & Turtles)
+      lanes.filter(l => l.row >= 1 && l.row <= 5).forEach(lane => {
+        lane.objects.forEach(obj => {
+          const y = lane.row * CELL_H;
+          if (lane.type === 'log') {
+            drawLog(obj.x, y + 4, lane.len, CELL_H - 8);
+          } else {
+            drawTurtles(obj.x, y + 4, lane.len, CELL_H - 8);
+          }
+        });
+      });
+
+      // 5. Draw Highway Vehicles
+      lanes.filter(l => l.row >= 7 && l.row <= 11).forEach(lane => {
+        lane.objects.forEach(obj => {
+          const y = lane.row * CELL_H;
+          drawCar(obj.x, y + 5, lane.len, CELL_H - 10, lane.color, lane.shape, lane.speed > 0);
+        });
+      });
+
+      // 6. Draw Frog
+      drawFrog();
+    }
+
+    function drawGrassStrip(row) {
+      const y = row * CELL_H;
+      ctx.fillStyle = '#11351a';
+      ctx.fillRect(0, y, canvas.width, CELL_H);
+
+      // Pixel grass blade details
+      ctx.fillStyle = '#1ebc73';
+      for (let x = 4; x < canvas.width; x += 16) {
+        ctx.fillRect(x, y + 4, 3, 6);
+        ctx.fillRect(x + 6, y + 18, 3, 6);
+      }
+    }
+
+    function drawGoalBank() {
+      // Row 0 background: dark bush
+      ctx.fillStyle = '#0d2814';
+      ctx.fillRect(0, 0, canvas.width, CELL_H);
+
+      // Draw 5 Goal Pockets
+      for (let col = 0; col < COLS; col++) {
+        const x = col * CELL_W;
+        const goalIdx = GOAL_COLS.indexOf(col);
+        if (goalIdx !== -1) {
+          // Pocket Water Slot
+          ctx.fillStyle = '#0a2342';
+          ctx.fillRect(x + 4, 4, CELL_W - 8, CELL_H - 8);
+          ctx.strokeStyle = '#29adff';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, 4, CELL_W - 8, CELL_H - 8);
+
+          // If filled with a frog
+          if (goalsFilled[goalIdx]) {
+            drawLittleFrog(x + CELL_W / 2, CELL_H / 2);
+          }
+        } else {
+          // Hedge Bush
+          ctx.fillStyle = '#1ebc73';
+          ctx.fillRect(x + 2, 4, CELL_W - 4, CELL_H - 8);
+          ctx.fillStyle = '#11351a';
+          ctx.fillRect(x + 6, 8, CELL_W - 12, CELL_H - 16);
+        }
+      }
+    }
+
+    function drawLog(x, y, w, h) {
+      ctx.fillStyle = '#8c4b18';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#65330e';
+      ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+
+      // Wood rings
+      ctx.fillStyle = '#ffec27';
+      ctx.fillRect(x + 4, y + h / 2 - 2, 4, 4);
+      ctx.fillRect(x + w - 8, y + h / 2 - 2, 4, 4);
+    }
+
+    function drawTurtles(x, y, w, h) {
+      const turtleCount = Math.floor(w / 30);
+      for (let i = 0; i < turtleCount; i++) {
+        const tx = x + i * 28;
+        ctx.fillStyle = '#ff004d';
+        // Shell
+        ctx.fillRect(tx + 4, y + 2, 20, h - 4);
+        ctx.fillStyle = '#00e436';
+        // Head & flippers
+        ctx.fillRect(tx + 1, y + h / 2 - 3, 4, 6);
+        ctx.fillRect(tx + 7, y, 4, 3);
+        ctx.fillRect(tx + 17, y, 4, 3);
+        ctx.fillRect(tx + 7, y + h - 3, 4, 3);
+        ctx.fillRect(tx + 17, y + h - 3, 4, 3);
+      }
+    }
+
+    function drawCar(x, y, w, h, color, shape, goingRight) {
+      // Body
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 2, y, w - 4, h);
+
+      // Cabin / windshield
+      ctx.fillStyle = '#05040f';
+      if (shape === 'truck') {
+        const cabX = goingRight ? x + w - 16 : x + 2;
+        ctx.fillRect(cabX, y + 2, 14, h - 4);
+      } else {
+        ctx.fillRect(x + 8, y + 3, w - 16, h - 6);
+      }
+
+      // Headlights / taillights
+      ctx.fillStyle = goingRight ? '#ffec27' : '#ff004d';
+      const fX = goingRight ? x + w - 3 : x + 1;
+      ctx.fillRect(fX, y + 2, 2, 4);
+      ctx.fillRect(fX, y + h - 6, 2, 4);
+    }
+
+    function drawFrog() {
+      if (frog.dead) {
+        // Draw Death Effect
+        const cx = frog.x + CELL_W / 2;
+        const cy = frog.y + CELL_H / 2;
+        if (frog.deathType === 'car') {
+          // Splat
+          ctx.fillStyle = '#ff004d';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Splash rings
+          ctx.strokeStyle = '#29adff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 12 + (0.65 - frog.deathTimer) * 20, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        return;
+      }
+
+      const x = frog.x + 4;
+      const y = frog.y + 4;
+      const w = CELL_W - 8;
+      const h = CELL_H - 8;
+
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+
+      // Rotate based on facing
+      if (frog.facing === 'DOWN') ctx.rotate(Math.PI);
+      else if (frog.facing === 'LEFT') ctx.rotate(-Math.PI / 2);
+      else if (frog.facing === 'RIGHT') ctx.rotate(Math.PI / 2);
+
+      const hopScale = frog.animTimer > 0 ? 1.15 : 1.0;
+      ctx.scale(hopScale, hopScale);
+
+      // Frog Body
+      ctx.fillStyle = '#00e436';
+      ctx.fillRect(-10, -10, 20, 20);
+
+      // Back legs
+      ctx.fillStyle = '#00be2c';
+      ctx.fillRect(-14, 4, 6, 8);
+      ctx.fillRect(8, 4, 6, 8);
+
+      // Front legs
+      ctx.fillRect(-14, -12, 6, 6);
+      ctx.fillRect(8, -12, 6, 6);
+
+      // Eyes
+      ctx.fillStyle = '#ffec27';
+      ctx.fillRect(-8, -12, 5, 5);
+      ctx.fillRect(3, -12, 5, 5);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(-6, -11, 2, 3);
+      ctx.fillRect(4, -11, 2, 3);
+
+      ctx.restore();
+    }
+
+    function drawLittleFrog(cx, cy) {
+      ctx.fillStyle = '#00e436';
+      ctx.fillRect(cx - 8, cy - 8, 16, 16);
+      ctx.fillStyle = '#ffec27';
+      ctx.fillRect(cx - 6, cy - 8, 4, 4);
+      ctx.fillRect(cx + 2, cy - 8, 4, 4);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(cx - 5, cy - 7, 2, 2);
+      ctx.fillRect(cx + 3, cy - 7, 2, 2);
+    }
+
+    // Main Animation Loop
+    function loop(now) {
+      if (!lastTime) lastTime = now;
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    resetGame(true);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
