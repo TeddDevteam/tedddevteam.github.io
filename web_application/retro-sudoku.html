@@ -186,20 +186,44 @@
   </div>
 
   <script>
-    // Audio Synth
+    // Audio Synth with Dynamic Compressor
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = AudioCtx ? new AudioCtx() : null;
-    function beep(f, d, type='square') {
-      if (!ctx) return;
+    let ctx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudioOutput() {
+      if (!ctx && AudioCtx) ctx = new AudioCtx();
+      if (!ctx) return null;
+      if (ctx.state === 'suspended') ctx.resume();
+      if (!masterComp) {
+        masterComp = ctx.createDynamicsCompressor();
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.35;
+        masterComp.connect(masterGain);
+        masterGain.connect(ctx.destination);
+      }
+      return masterComp;
+    }
+
+    function beep(f, d, type='triangle', vol=0.25) {
+      const out = getAudioOutput();
+      if (!out || !ctx) return;
       try {
-        if (ctx.state === 'suspended') ctx.resume();
-        const o = ctx.createOscillator(); const g = ctx.createGain();
-        o.type = type; o.frequency.value = f;
-        g.gain.setValueAtTime(0.08, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + d);
-      }catch(e){}
+        const now = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+        o.connect(g);
+        g.connect(out);
+        o.start(now);
+        o.stop(now + d + 0.01);
+      } catch(e){}
     }
 
     // Generator & Solver
@@ -389,8 +413,10 @@
         }
       }
       clearInterval(timerId);
-      beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200);
-      setTimeout(() => alert('🎉 축하합니다! 스도쿠를 완벽히 해결했습니다!'), 250);
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+        setTimeout(() => beep(f, i === 4 ? 0.35 : 0.12, 'square', 0.28), i * 90);
+      });
+      setTimeout(() => alert('🎉 축하합니다! 스도쿠를 완벽히 해결했습니다!'), 500);
     }
 
     function startTimer() {

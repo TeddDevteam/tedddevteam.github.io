@@ -217,17 +217,17 @@
 
       if (!masterComp) {
         masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.value = -20;
-        masterComp.ratio.value = 12;
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.12;
+        masterGain.gain.value = 0.35;
         masterComp.connect(masterGain);
         masterGain.connect(audioCtx.destination);
       }
       return masterComp;
     }
 
-    function sfx(freq, dur, type='triangle', vol=0.08) {
+    function sfx(freq, dur, type='square', vol=0.24) {
       const out = getAudio(); if (!out || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
@@ -238,16 +238,68 @@
         g.gain.setValueAtTime(vol, now);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         o.connect(g); g.connect(out);
-        o.start(now); o.stop(now + dur);
+        o.start(now); o.stop(now + dur + 0.01);
       } catch(e){}
     }
 
-    const sfxPaddleHit = (isPlayer) => sfx(isPlayer ? 580 : 420, 0.05, 'triangle', 0.08);
-    const sfxWall = () => sfx(260, 0.04, 'sine', 0.05);
-    const sfxScore = () => { sfx(659, 0.1, 'sine'); setTimeout(() => sfx(880, 0.14, 'triangle'), 60); };
-    const sfxLosePoint = () => sfx(140, 0.22, 'sawtooth', 0.08);
+    const sfxPaddleHit = (isPlayer) => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(isPlayer ? 580 : 420, now);
+        o.frequency.exponentialRampToValueAtTime(isPlayer ? 880 : 620, now + 0.06);
+        g.gain.setValueAtTime(0.25, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.09);
+      } catch(e){}
+    };
+    const sfxWall = () => sfx(740, 0.04, 'square', 0.2);
+    const sfxScore = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(f, now + i * 0.07);
+        g.gain.setValueAtTime(0.25, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.12);
+        o.connect(g); g.connect(out);
+        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.13);
+      });
+    };
+    const sfxLosePoint = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(160, now);
+        o.frequency.exponentialRampToValueAtTime(60, now + 0.25);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.27);
+      } catch(e){}
+    };
     const sfxWin = () => {
-      [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => sfx(f, 0.16, 'triangle', 0.09), i * 85));
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(0.25, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + (i === 5 ? 0.35 : 0.12));
+        o.connect(g); g.connect(out);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + (i === 5 ? 0.36 : 0.13));
+      });
     };
 
     // --- GAME ENGINE ---

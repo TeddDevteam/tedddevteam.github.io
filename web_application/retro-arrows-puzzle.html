@@ -316,93 +316,106 @@
   <script>
     // --- 8-BIT AUDIO SYNTHESIS ---
     let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
     function getAudio() {
       if (!audioCtx) {
         const AudioClass = window.AudioContext || window.webkitAudioContext;
         if (AudioClass) audioCtx = new AudioClass();
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
     }
 
     function sfxEscape() {
-      const a = getAudio(); if (!a) return;
+      const out = getAudio(); if (!out || !audioCtx) return;
       try {
-        const now = a.currentTime;
-        const osc = a.createOscillator();
-        const gain = a.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(450, now);
-        osc.frequency.exponentialRampToValueAtTime(900, now + 0.12);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain); gain.connect(a.destination);
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(380, now);
+        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.12);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain); gain.connect(out);
         osc.start(now); osc.stop(now + 0.15);
-      }catch(e){}
+      } catch(e){}
     }
 
     function sfxBump() {
-      const a = getAudio(); if (!a) return;
+      const out = getAudio(); if (!out || !audioCtx) return;
       try {
-        const now = a.currentTime;
-        const osc = a.createOscillator();
-        const gain = a.createGain();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.setValueAtTime(80, now + 0.08);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.connect(gain); gain.connect(a.destination);
-        osc.start(now); osc.stop(now + 0.18);
-      }catch(e){}
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.setValueAtTime(95, now + 0.08);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        osc.connect(gain); gain.connect(out);
+        osc.start(now); osc.stop(now + 0.19);
+      } catch(e){}
     }
 
     function sfxHint() {
-      const a = getAudio(); if (!a) return;
+      const out = getAudio(); if (!out || !audioCtx) return;
       try {
-        const now = a.currentTime;
-        [659, 880, 1174].forEach((f, i) => {
-          const osc = a.createOscillator();
-          const gain = a.createGain();
-          osc.type = 'sine'; osc.frequency.value = f;
-          gain.gain.setValueAtTime(0.08, now + i * 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.14);
-          osc.connect(gain); gain.connect(a.destination);
+        const now = audioCtx.currentTime;
+        [659, 880, 1174, 1318].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.value = f;
+          gain.gain.setValueAtTime(0.24, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.05 + 0.14);
+          osc.connect(gain); gain.connect(out);
           osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.15);
         });
-      }catch(e){}
+      } catch(e){}
     }
 
     function sfxWin() {
-      const a = getAudio(); if (!a) return;
+      const out = getAudio(); if (!out || !audioCtx) return;
       try {
-        const now = a.currentTime;
-        [523, 659, 784, 1046].forEach((f, i) => {
-          const osc = a.createOscillator();
-          const gain = a.createGain();
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
           osc.type = 'square'; osc.frequency.value = f;
-          gain.gain.setValueAtTime(0.1, now + i * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.14);
-          osc.connect(gain); gain.connect(a.destination);
-          osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.15);
+          gain.gain.setValueAtTime(0.26, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + (i === 5 ? 0.38 : 0.12));
+          osc.connect(gain); gain.connect(out);
+          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + (i === 5 ? 0.39 : 0.13));
         });
-      }catch(e){}
+      } catch(e){}
     }
 
     function sfxGameOver() {
-      const a = getAudio(); if (!a) return;
+      const out = getAudio(); if (!out || !audioCtx) return;
       try {
-        const now = a.currentTime;
+        const now = audioCtx.currentTime;
         [280, 220, 160].forEach((f, i) => {
-          const osc = a.createOscillator();
-          const gain = a.createGain();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
           osc.type = 'sawtooth'; osc.frequency.value = f;
-          gain.gain.setValueAtTime(0.12, now + i * 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.18);
-          osc.connect(gain); gain.connect(a.destination);
-          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.2);
+          gain.gain.setValueAtTime(0.28, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.18);
+          osc.connect(gain); gain.connect(out);
+          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.19);
         });
-      }catch(e){}
+      } catch(e){}
     }
 
     // --- 15 ICONIC PIXEL ART CHARACTER TEMPLATES ---

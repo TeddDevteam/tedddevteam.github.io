@@ -220,17 +220,17 @@
 
       if (!masterComp) {
         masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.value = -20;
-        masterComp.ratio.value = 12;
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.12;
+        masterGain.gain.value = 0.35;
         masterComp.connect(masterGain);
         masterGain.connect(audioCtx.destination);
       }
       return masterComp;
     }
 
-    function sfx(freq, dur, type='triangle', vol=0.08) {
+    function sfx(freq, dur, type='square', vol=0.24) {
       const out = getAudio(); if (!out || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
@@ -241,17 +241,85 @@
         g.gain.setValueAtTime(vol, now);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         o.connect(g); g.connect(out);
-        o.start(now); o.stop(now + dur);
+        o.start(now); o.stop(now + dur + 0.01);
       } catch(e){}
     }
 
-    const sfxPaddle = () => sfx(380, 0.06, 'triangle', 0.08);
-    const sfxBrick = (pitch=520) => sfx(pitch, 0.05, 'triangle', 0.07);
-    const sfxPowerup = () => { sfx(580, 0.08, 'sine'); setTimeout(() => sfx(880, 0.12, 'triangle'), 60); };
-    const sfxLaser = () => sfx(720, 0.05, 'sawtooth', 0.04);
-    const sfxLifeLost = () => sfx(160, 0.25, 'sawtooth', 0.09);
+    const sfxPaddle = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(420, now);
+        o.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+        g.gain.setValueAtTime(0.25, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.09);
+      } catch(e){}
+    };
+    const sfxBrick = (pitch=520) => sfx(pitch, 0.06, 'square', 0.25);
+    const sfxPowerup = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        [587, 784, 988, 1175].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'square';
+          o.frequency.setValueAtTime(f, now + i * 0.05);
+          g.gain.setValueAtTime(0.24, now + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.05 + 0.1);
+          o.connect(g); g.connect(out);
+          o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.11);
+        });
+      } catch(e){}
+    };
+    const sfxLaser = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(920, now);
+        o.frequency.exponentialRampToValueAtTime(220, now + 0.07);
+        g.gain.setValueAtTime(0.26, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.09);
+      } catch(e){}
+    };
+    const sfxLifeLost = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(220, now);
+        o.frequency.exponentialRampToValueAtTime(50, now + 0.28);
+        g.gain.setValueAtTime(0.35, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.31);
+      } catch(e){}
+    };
     const sfxWin = () => {
-      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => sfx(f, 0.15, 'triangle', 0.09), i * 90));
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(0.25, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + (i === 4 ? 0.35 : 0.12));
+        o.connect(g); g.connect(out);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + (i === 4 ? 0.36 : 0.13));
+      });
     };
 
     // --- GAME ENGINE ---

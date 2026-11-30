@@ -199,14 +199,14 @@
 
       if (!masterComp) {
         masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.value = -20;
-        masterComp.knee.value = 25;
-        masterComp.ratio.value = 14;
+        masterComp.threshold.value = -16;
+        masterComp.knee.value = 20;
+        masterComp.ratio.value = 8;
         masterComp.attack.value = 0.003;
         masterComp.release.value = 0.15;
 
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.12; // Comfortable, pleasant volume
+        masterGain.gain.value = 0.35; // Crisp, clear volume
 
         masterComp.connect(masterGain);
         masterGain.connect(audioCtx.destination);
@@ -214,7 +214,7 @@
       return masterComp;
     }
 
-    function beep(freq, dur, type='triangle', gainVol=0.08) {
+    function beep(freq, dur, type='triangle', gainVol=0.22) {
       const out = getAudioOutput();
       if (!out || !audioCtx) return;
       try {
@@ -228,13 +228,13 @@
         o.connect(g);
         g.connect(out);
         o.start(now);
-        o.stop(now + dur);
+        o.stop(now + dur + 0.01);
       } catch(e){}
     }
 
     // Single tile reveal sound
     function playSingleReveal(count) {
-      beep(420 + count * 45, 0.05, 'triangle', 0.06);
+      beep(380 + count * 50, 0.06, 'triangle', 0.24);
     }
 
     // Cascade clear sound (When multiple empty cells clear all at once)
@@ -243,19 +243,19 @@
       if (!out || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
-        const notes = [440, 554, 659];
+        const notes = [440, 554, 659, 880];
         notes.forEach((freq, idx) => {
-          const t = now + idx * 0.045;
+          const t = now + idx * 0.05;
           const o = audioCtx.createOscillator();
           const g = audioCtx.createGain();
           o.type = 'triangle';
           o.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.05, t);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
           o.connect(g);
           g.connect(out);
           o.start(t);
-          o.stop(t + 0.13);
+          o.stop(t + 0.15);
         });
       } catch(e){}
     }
@@ -446,11 +446,12 @@
       elFace.textContent = won ? '😎' : '😵';
 
       if (won) {
-        [523, 659, 784, 1046].forEach((f, idx) => {
-          setTimeout(() => beep(f, 0.12, 'triangle', 0.08), idx * 90);
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+          setTimeout(() => beep(f, idx === 4 ? 0.35 : 0.12, 'square', 0.26), idx * 85);
         });
       } else {
-        beep(130, 0.28, 'sawtooth', 0.09);
+        beep(140, 0.32, 'sawtooth', 0.38);
+        setTimeout(() => beep(75, 0.25, 'sawtooth', 0.3), 80);
         // Reveal all mines
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {

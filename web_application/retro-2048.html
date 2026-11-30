@@ -281,17 +281,17 @@
 
       if (!masterComp) {
         masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.value = -20;
-        masterComp.ratio.value = 12;
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.12;
+        masterGain.gain.value = 0.35;
         masterComp.connect(masterGain);
         masterGain.connect(audioCtx.destination);
       }
       return masterComp;
     }
 
-    function sfx(freq, dur, type='triangle', vol=0.08) {
+    function sfx(freq, dur, type='square', vol=0.22) {
       const out = getAudio(); if (!out || !audioCtx) return;
       try {
         const now = audioCtx.currentTime;
@@ -302,20 +302,63 @@
         g.gain.setValueAtTime(vol, now);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         o.connect(g); g.connect(out);
-        o.start(now); o.stop(now + dur);
+        o.start(now); o.stop(now + dur + 0.01);
       } catch(e){}
     }
 
-    const sfxSlide = () => sfx(240, 0.04, 'sine', 0.05);
+    const sfxSlide = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(260, now);
+        o.frequency.exponentialRampToValueAtTime(400, now + 0.04);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.06);
+      } catch(e){}
+    };
     const sfxMerge = (val) => {
-      const base = 380;
-      const pitch = Math.min(1100, base + Math.log2(val) * 65);
-      sfx(pitch, 0.08, 'triangle', 0.08);
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const base = 392;
+      const step = Math.min(10, Math.log2(val));
+      const pitch = base * Math.pow(1.122, step);
+      sfx(pitch, 0.09, 'square', 0.25);
+      if (val >= 64) {
+        setTimeout(() => sfx(pitch * 1.25, 0.12, 'triangle', 0.22), 40);
+      }
     };
     const sfxWin = () => {
-      [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => sfx(f, 0.16, 'triangle', 0.09), i * 85));
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(0.26, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + (i === 5 ? 0.4 : 0.12));
+        o.connect(g); g.connect(out);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + (i === 5 ? 0.41 : 0.13));
+      });
     };
-    const sfxOver = () => sfx(150, 0.28, 'sawtooth', 0.09);
+    const sfxOver = () => {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [349.23, 311.13, 261.63, 196.0].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.12);
+        g.gain.setValueAtTime(0.25, now + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.18);
+        o.connect(g); g.connect(out);
+        o.start(now + i * 0.12); o.stop(now + i * 0.12 + 0.19);
+      });
+    };
 
     // --- 2048 GAME ENGINE ---
     const SIZE = 4;
