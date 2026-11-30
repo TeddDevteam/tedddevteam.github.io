@@ -95,6 +95,7 @@
     .panel-section { margin-bottom: 10px; }
     .section-header { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 900; margin-bottom: 7px; }
     .section-header .pixel-btn-sm { margin-left: auto; }
+    .preview-mode-tag { margin-left: auto; font-size: 10.5px; font-weight: 800; color: #ffec27; letter-spacing: 0.5px; opacity: 0.95; }
     .blink-dot { width: 8px; height: 8px; background: #ff004d; display: inline-block; animation: blink8bit 0.9s steps(2,start) infinite; }
     @keyframes blink8bit { to { visibility: hidden; } }
 
@@ -216,6 +217,12 @@
       border: 1px solid #7c73c6;
       color: #29adff;
       line-height: 1;
+    }
+    .song-bpm-tag.playing {
+      background: #ffec27;
+      color: #110e24;
+      border-color: #ffec27;
+      font-weight: 900;
     }
     .song-best-mini {
       font-size: 10.5px;
@@ -364,7 +371,7 @@
               <div class="section-header">
                 <span class="blink-dot"></span>
                 <span>SELECT STAGE (15 TRACKS)</span>
-                <button id="btn-preview" class="pixel-btn-sm" type="button">▶ PREVIEW</button>
+                <span class="preview-mode-tag">♫ AUTO PREVIEW</span>
               </div>
               <div id="song-list" class="song-list" role="listbox" aria-label="수록곡 목록"></div>
             </section>
@@ -1171,7 +1178,6 @@
       screenPlay: document.getElementById('screen-play'),
       screenResult: document.getElementById('screen-result'),
       songList: document.getElementById('song-list'),
-      btnPreview: document.getElementById('btn-preview'),
       diffBtns: document.querySelectorAll('#diff-group .seg-btn'),
       speedDisplay: document.getElementById('speed-display'),
       btnNoFail: document.getElementById('btn-nofail'),
@@ -1223,13 +1229,19 @@
         const info = document.createElement('div');
         info.className = 'song-info-col';
         info.innerHTML = `<div class="song-info-title">${song.index}. ${song.title}</div><div class="song-info-sub"><span class="song-diff-chip ${diff.toLowerCase()}">Lv.${song.ratings[diff]} ${stars}</span> · ${song.subtitle}</div>`;
+        const isPlaying = app.previewPlayingId === song.id;
         const rec = store.records[`${song.id}:${diff}`];
         const right = document.createElement('div'); right.className = 'song-meta-right';
-        right.innerHTML = `<span class="song-bpm-tag">${song.bpm} BPM</span><div class="song-best-mini">${rec ? `${rec.rank} · ${rec.acc.toFixed(1)}%` : 'NO RECORD'}</div>`;
+        right.innerHTML = `<span class="song-bpm-tag ${isPlaying ? 'playing' : ''}">${isPlaying ? '♫ PLAY' : `${song.bpm} BPM`}</span><div class="song-best-mini">${rec ? `${rec.rank} · ${rec.acc.toFixed(1)}%` : 'NO RECORD'}</div>`;
         card.append(iconBox, info, right);
         card.addEventListener('click', () => {
-          store.settings.songIdx = idx; saveStore(); audio.playUiBlip(740);
-          if (app.previewPlayingId) togglePreview(true);
+          const isCurrent = store.settings.songIdx === idx;
+          store.settings.songIdx = idx; saveStore();
+          if (isCurrent && app.previewPlayingId === song.id) {
+            audio.stopSong(); app.previewPlayingId = null;
+          } else {
+            playSongPreview(song);
+          }
           renderSongList();
         });
         els.songList.appendChild(card);
@@ -1243,16 +1255,12 @@
       els.summaryBest.textContent = rec ? `BEST: ${rec.rank} · ${String(rec.score).padStart(7, '0')}${rec.fc ? ' [FC]' : ''}` : 'BEST: NO RECORD';
     }
 
-    function syncPreviewBtns(on) {
-      els.btnPreview.textContent = on ? '■ STOP' : '▶ PREVIEW'; els.btnPreview.classList.toggle('playing', on);
-    }
-
-    function togglePreview(restart = false) {
+    function playSongPreview(song) {
       if (app.running) return;
-      const song = SONGS[store.settings.songIdx];
-      if (app.previewPlayingId && !restart) { audio.stopSong(); app.previewPlayingId = null; syncPreviewBtns(false); return; }
-      audio.startSong(song, { preview: true, startOffsetSec: 8 * (60 / song.bpm) * 4 });
-      app.previewPlayingId = song.id; syncPreviewBtns(true);
+      audio.stopSong();
+      const startOffset = Math.min(song.durationSec * 0.25, 8 * (60 / song.bpm) * 4);
+      audio.startSong(song, { preview: true, startOffsetSec: startOffset });
+      app.previewPlayingId = song.id;
     }
 
     function showScreen(name) {
@@ -1263,7 +1271,7 @@
     }
 
     function startGame() {
-      if (app.previewPlayingId) { audio.stopSong(); app.previewPlayingId = null; syncPreviewBtns(false); }
+      if (app.previewPlayingId) { audio.stopSong(); app.previewPlayingId = null; }
       const song = SONGS[store.settings.songIdx]; const diff = store.settings.difficulty;
       app.notes = song.charts[diff].map((x) => ({ id:x.id, lane:x.lane, type:x.type, time:x.time, endTime:x.endTime, state:'pending', nextTickTime:x.time+0.12, releaseGraceUntil:0 }));
       app.totalNotes = app.notes.length; app.running = true; app.paused = false; app.failed = false;
@@ -1624,7 +1632,6 @@
   els.gameCanvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
   els.btnSfx.addEventListener('click', () => { store.settings.sfx = !store.settings.sfx; saveStore(); syncSettingsUI(); if (store.settings.sfx) audio.playUiBlip(880); });
-  els.btnPreview.addEventListener('click', () => togglePreview(false));
   els.diffBtns.forEach((b) => b.addEventListener('click', () => { store.settings.difficulty = b.dataset.diff; saveStore(); audio.playUiBlip(780); syncSettingsUI(); renderSongList(); }));
   document.getElementById('speed-down').addEventListener('click', () => { store.settings.speed = Math.max(1.0, Math.round((store.settings.speed - 0.5) * 10) / 10); saveStore(); audio.playUiBlip(540); syncSettingsUI(); });
   document.getElementById('speed-up').addEventListener('click', () => { store.settings.speed = Math.min(4.0, Math.round((store.settings.speed + 0.5) * 10) / 10); saveStore(); audio.playUiBlip(740); syncSettingsUI(); });
