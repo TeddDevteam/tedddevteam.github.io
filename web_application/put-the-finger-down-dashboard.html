@@ -98,29 +98,60 @@
     .blink-dot { width: 8px; height: 8px; background: #ff004d; display: inline-block; animation: blink8bit 0.9s steps(2,start) infinite; }
     @keyframes blink8bit { to { visibility: hidden; } }
 
-    .pixel-btn-sm, .pixel-btn-xs { background: #25204d; color: #ffec27; border: 2px solid #ffec27; padding: 4px 10px; font: 900 11px inherit; cursor: pointer; }
-    .pixel-btn-xs { padding: 2px 7px; font-size: 10px; border-width: 1px; }
+    .pixel-btn-sm, .pixel-btn-xs {
+      background: #25204d;
+      color: #ffec27;
+      border: 2px solid #ffec27;
+      padding: 0 10px;
+      font: 900 11px inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      height: 28px;
+      min-width: 86px;
+      line-height: 1;
+    }
+    .pixel-btn-xs { padding: 0 7px; font-size: 10px; border-width: 1px; height: 22px; min-width: auto; }
     .pixel-btn-sm.playing, .pixel-btn-xs.playing { background: #ffec27; color: #110e24; }
 
-    .song-list { display: flex; flex-direction: column; gap: 7px; max-height: 232px; overflow-y: auto; padding-right: 4px; touch-action: pan-y; }
+    .song-list { display: flex; flex-direction: column; gap: 6px; max-height: 232px; overflow-y: auto; padding-right: 4px; touch-action: pan-y; }
     .song-list::-webkit-scrollbar { width: 7px; }
     .song-list::-webkit-scrollbar-track { background: #0b0918; border: 1px solid #3e386e; }
     .song-list::-webkit-scrollbar-thumb { background: #7c73c6; }
 
-    .song-card { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 9px 11px; background: #1a1636; border: 2px solid #3e386e; cursor: pointer; box-shadow: 3px 3px 0 #040309; }
+    .song-card {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      min-height: 56px;
+      box-sizing: border-box;
+      background: #1a1636;
+      border: 2px solid #3e386e;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #040309;
+      transition: background 0.1s, border-color 0.1s;
+    }
     .song-card:hover { background: #25204d; border-color: #7c73c6; }
     .song-card.selected { background: #261f54; border-color: #ffec27; box-shadow: 3px 3px 0 #040309, inset 4px 0 0 #ffec27; }
-    .song-icon-box { width: 42px; height: 42px; background: #0b0918; border: 2px solid #3e386e; display: flex; align-items: center; justify-content: center; }
+    .song-icon-box { width: 40px; height: 40px; background: #0b0918; border: 2px solid #3e386e; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .song-card.selected .song-icon-box { border-color: #ffec27; }
-    .song-info-title { font-size: 14px; font-weight: 900; }
+    .song-info-title { font-size: 13px; font-weight: 900; line-height: 1.25; }
     .song-card.selected .song-info-title { color: #ffec27; }
-    .song-info-sub { font-size: 11px; color: #9f99c9; margin-top: 2px; }
-    .song-meta-right { text-align: right; }
-    .song-bpm-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 6px; background: #0b0918; border: 1px solid #7c73c6; color: #29adff; }
-    .song-best-mini { font-size: 11px; font-weight: 800; color: #00e436; margin-top: 3px; }
+    .song-info-sub { font-size: 11px; color: #9f99c9; margin-top: 2px; line-height: 1.2; }
+    .song-meta-right { text-align: right; flex-shrink: 0; }
+    .song-bpm-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 6px; background: #0b0918; border: 1px solid #7c73c6; color: #29adff; line-height: 1.2; }
+    .song-best-mini { font-size: 11px; font-weight: 800; color: #00e436; margin-top: 3px; line-height: 1.2; }
 
     .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    @media (max-width: 500px) { .controls-grid { grid-template-columns: 1fr; } .song-card { padding: 8px; gap: 8px; } .song-info-title { font-size: 13px; } }
+    @media (max-width: 500px) {
+      .controls-grid { grid-template-columns: 1fr; }
+      .song-card { padding: 7px 8px; gap: 8px; min-height: 52px; }
+      .song-info-title { font-size: 12px; }
+    }
     .panel-box { background: #1a1636; border: 2px solid #3e386e; padding: 9px 10px; box-shadow: 3px 3px 0 #040309; }
     .box-label { font-size: 10px; font-weight: 900; color: #9f99c9; letter-spacing: 0.7px; margin-bottom: 5px; }
     .mt-sm { margin-top: 8px; }
@@ -243,7 +274,7 @@
             <section class="panel-section">
               <div class="section-header">
                 <span class="blink-dot"></span>
-                <span>SELECT STAGE (10 TRACKS)</span>
+                <span>SELECT STAGE (13 TRACKS)</span>
                 <button id="btn-preview" class="pixel-btn-sm" type="button">▶ PREVIEW</button>
               </div>
               <div id="song-list" class="song-list" role="listbox" aria-label="수록곡 목록"></div>
@@ -288,13 +319,12 @@
                 <span id="summary-best" class="summary-best">BEST: NO RECORD</span>
               </div>
               <button id="btn-start" class="start-coin-btn" type="button">
-                <span class="coin-tag">INSERT COIN</span>
-                <span class="start-main">PUT FINGERS DOWN!</span>
+                <span class="start-main">▶ GAME START!</span>
               </button>
             </section>
 
             <footer class="key-guide-bar">
-              <span>PC: <kbd class="key-pill c-d">D</kbd> <kbd class="key-pill c-f">F</kbd> <kbd class="key-pill c-j">J</kbd> <kbd class="key-pill c-k">K</kbd> (한/영 무관 · Space 시작 · Tab 레일)</span>
+              <span>PC: <kbd class="key-pill c-d">D</kbd> <kbd class="key-pill c-f">F</kbd> <kbd class="key-pill c-j">J</kbd> <kbd class="key-pill c-k">K</kbd> (한/영 무관 · Space 시작)</span>
               <span>MOBILE: 4레인 멀티터치 &amp; 롱노트 홀드 지원!</span>
             </footer>
           </div>
@@ -589,7 +619,7 @@
     }
 
     /* ========================================================================
-       2. 10 CHIPTUNE TRACKS & 30 BEATMAPS (105 BPM -> 200 BPM)
+       2. 13 CHIPTUNE TRACKS & 39 BEATMAPS (88 BPM -> 200 BPM)
        ======================================================================== */
     const NOTE_OFFSETS = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
     function n(s) { if (!s || s === '.') return 0; const m = /^([A-G][#b]?)(-?\d)$/.exec(s); return m ? (parseInt(m[2], 10) + 1) * 12 + NOTE_OFFSETS[m[1]] : 0; }
@@ -817,6 +847,84 @@
           return { lead:eB[b%4], chord:h.chord, bass, drum:'K.O.S.K.K.O.S.O.' };
         });
         return { id:'electro-hopper', index:10, title:'ELECTRO HOPPER', subtitle:'ULTRA SPEED · 200 BPM EXTREME', bpm, totalBars, totalSteps:totalBars*16, durationSec:50.4, leadWave:'square', themeColor:'#00e436', iconType:'jump', ratings:{EASY:5,NORMAL:9,HARD:10}, frames };
+      })(),
+      // 11. MOONLIGHT BREEZE (92 BPM)
+      (() => {
+        const bpm = 92, totalBars = 20;
+        const prog = [{chord:['C4','E4','G4','B4'],r:'C2',f:'G2'},{chord:['A3','C4','E4','G4'],r:'A1',f:'E2'},{chord:['D4','F4','A4','C5'],r:'D2',f:'A2'},{chord:['G3','B3','D4','F4'],r:'G1',f:'D2'}];
+        const v = [
+          [[0,'G4',4,'C'],[4,'C5',4,'H'],[8,'B4',2],[10,'G4',2],[12,'E4',4,'H']],
+          [[0,'E4',4,'C'],[4,'A4',4,'H'],[8,'G4',2],[10,'E4',2],[12,'C4',4,'H']],
+          [[0,'F4',3,'C'],[3,'A4',3,'S'],[6,'C5',2],[8,'E5',4,'H'],[12,'D5',2],[14,'A4',2]],
+          [[0,'D5',4,'C'],[4,'F5',2],[6,'E5',2],[8,'D5',2],[10,'C5',2],[12,'B4',4,'H']]
+        ];
+        const h = [
+          [[0,'E5',4,'C'],[4,'G5',4,'H'],[8,'D5',2],[10,'C5',2],[12,'B4',4,'H']],
+          [[0,'C5',4,'C'],[4,'E5',4,'H'],[8,'B4',2],[10,'A4',2],[12,'G4',4,'H']],
+          [[0,'A4',3,'C'],[3,'C5',3,'S'],[6,'E5',2],[8,'G5',4,'H'],[12,'F5',2],[14,'D5',2]],
+          [[0,'E5',2,'C'],[2,'D5',2],[4,'C5',4,'H'],[8,'B4',4,'C'],[12,'C5',4,'H']]
+        ];
+        const frames = buildTrackFrames(totalBars, (b) => {
+          const p = prog[b % 4]; const bb = [[0,p.r,4],[4,p.f,4],[8,p.r,4],[12,p.f,4]];
+          if (b < 4) return { lead:[[0,'G4',6,'H'],[8,'C5',6,'H'],[14,'B4',2]], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...H...' };
+          if (b < 12) return { lead:v[b % 4], chord:p.chord, bass:bb, drum:'K...H.S.K...H.S.' };
+          if (b >= 16 && b < 19) return { lead:[[0,'C5',8,'H'],[8,'E5',8,'H']], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...O...' };
+          if (b === 19) return { lead:[[0,'G4',2,'C'],[2,'B4',2],[4,'D5',4],[8,'C5',8,'H']], chord:['C4','E4','G4','B4'], bass:[[0,'C2',8],[8,'C2',8]], drum:'K...S...K.......' };
+          return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K.H.S.H.K...S.O.' };
+        });
+        return { id:'moonlight-breeze', index:11, title:'MOONLIGHT BREEZE', subtitle:'CHILLOUT · 92 BPM LO-FI DREAMS', bpm, totalBars, totalSteps:totalBars*16, durationSec:52.2, leadWave:'triangle', themeColor:'#9be2ff', iconType:'moon', ratings:{EASY:1,NORMAL:2,HARD:4}, frames };
+      })(),
+      // 12. RAINY CAFE (98 BPM)
+      (() => {
+        const bpm = 98, totalBars = 20;
+        const prog = [{chord:['F3','A3','C4','E4'],r:'F2',f:'C3'},{chord:['E3','G3','B3','D4'],r:'E2',f:'B2'},{chord:['D3','F3','A3','C4'],r:'D2',f:'A2'},{chord:['C3','E3','G3','B3'],r:'C2',f:'G2'}];
+        const v = [
+          [[0,'A4',3,'C'],[3,'C5',3,'S'],[6,'E5',2],[8,'D5',4,'H'],[12,'C5',2],[14,'A4',2]],
+          [[0,'G4',3,'C'],[3,'B4',3,'S'],[6,'D5',2],[8,'C5',4,'H'],[12,'B4',2],[14,'G4',2]],
+          [[0,'F4',3,'C'],[3,'A4',3,'S'],[6,'C5',2],[8,'B4',4,'H'],[12,'A4',2],[14,'F4',2]],
+          [[0,'E4',4,'C'],[4,'G4',2],[6,'B4',2],[8,'A4',4,'H'],[12,'G4',4,'H']]
+        ];
+        const h = [
+          [[0,'C5',2,'C'],[2,'E5',2],[4,'G5',4,'H'],[8,'F5',2],[10,'E5',2],[12,'D5',4,'H']],
+          [[0,'B4',2,'C'],[2,'D5',2],[4,'F5',4,'H'],[8,'E5',2],[10,'D5',2],[12,'C5',4,'H']],
+          [[0,'A4',2,'C'],[2,'C5',2],[4,'E5',4,'H'],[8,'D5',2],[10,'C5',2],[12,'B4',4,'H']],
+          [[0,'G4',2,'C'],[2,'A4',2],[4,'B4',4,'H'],[8,'C5',8,'H']]
+        ];
+        const frames = buildTrackFrames(totalBars, (b) => {
+          const p = prog[b % 4]; const bb = [[0,p.r,3],[3,p.f,3],[6,p.r,2],[8,p.f,4],[12,p.r,4]];
+          if (b < 4) return { lead:[[0,'A4',6,'H'],[8,'C5',6,'H'],[14,'B4',2]], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...H...' };
+          if (b < 12) return { lead:v[b % 4], chord:p.chord, bass:bb, drum:'K.H.S.H.K.H.S..' };
+          if (b >= 16 && b < 19) return { lead:[[0,'C5',6,'H'],[6,'E5',2],[8,'G5',8,'H']], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H.H.S...O...' };
+          if (b === 19) return { lead:[[0,'E5',2,'C'],[2,'D5',2],[4,'C5',4],[8,'C5',8,'H']], chord:['C3','E3','G3','C4'], bass:[[0,'C2',8],[8,'C2',8]], drum:'K.H.S.K.X.......' };
+          return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K.H.S.H.K.O.S.O.' };
+        });
+        return { id:'rainy-cafe', index:12, title:'RAINY CAFE', subtitle:'ACOUSTIC · 98 BPM COZY CHIP JAZZ', bpm, totalBars, totalSteps:totalBars*16, durationSec:49.0, leadWave:'triangle', themeColor:'#ffa300', iconType:'rain', ratings:{EASY:2,NORMAL:3,HARD:5}, frames };
+      })(),
+      // 13. COSMIC LULLABY (88 BPM)
+      (() => {
+        const bpm = 88, totalBars = 18;
+        const prog = [{chord:['Eb4','G4','Bb4','D5'],r:'Eb2',f:'Bb2'},{chord:['C4','Eb4','G4','Bb4'],r:'C2',f:'G2'},{chord:['F3','Ab3','C4','Eb4'],r:'F2',f:'C3'},{chord:['Bb3','D4','F4','Ab4'],r:'Bb1',f:'F2'}];
+        const v = [
+          [[0,'G4',4,'C'],[4,'Bb4',4,'H'],[8,'D5',2],[10,'C5',2],[12,'Bb4',4,'H']],
+          [[0,'Eb4',4,'C'],[4,'G4',4,'H'],[8,'C5',2],[10,'Bb4',2],[12,'G4',4,'H']],
+          [[0,'Ab4',3,'C'],[3,'C5',3,'S'],[6,'Eb5',2],[8,'D5',4,'H'],[12,'C5',2],[14,'Ab4',2]],
+          [[0,'F4',4,'C'],[4,'Bb4',4,'H'],[8,'D5',2],[10,'C5',2],[12,'Bb4',4,'H']]
+        ];
+        const h = [
+          [[0,'Eb5',4,'C'],[4,'G5',4,'H'],[8,'F5',2],[10,'Eb5',2],[12,'D5',4,'H']],
+          [[0,'C5',4,'C'],[4,'Eb5',4,'H'],[8,'D5',2],[10,'C5',2],[12,'Bb4',4,'H']],
+          [[0,'Ab4',3,'C'],[3,'C5',3,'S'],[6,'Eb5',2],[8,'D5',4,'H'],[12,'C5',2],[14,'Bb4',2]],
+          [[0,'Bb4',2,'C'],[2,'C5',2],[4,'D5',4,'H'],[8,'Eb5',8,'H']]
+        ];
+        const frames = buildTrackFrames(totalBars, (b) => {
+          const p = prog[b % 4]; const bb = [[0,p.r,4],[4,p.f,4],[8,p.r,4],[12,p.f,4]];
+          if (b < 4) return { lead:[[0,'Bb4',6,'H'],[8,'Eb5',6,'H'],[14,'D5',2]], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...H...' };
+          if (b < 10) return { lead:v[b % 4], chord:p.chord, bass:bb, drum:'K...H...S...H...' };
+          if (b >= 14 && b < 17) return { lead:[[0,'Eb5',8,'H'],[8,'G5',8,'H']], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...O...' };
+          if (b === 17) return { lead:[[0,'G5',2,'C'],[2,'F5',2],[4,'D5',4],[8,'Eb5',8,'H']], chord:['Eb4','G4','Bb4','Eb5'], bass:[[0,'Eb2',8],[8,'Eb2',8]], drum:'K...S...K.......' };
+          return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K...H.S.K...S.O.' };
+        });
+        return { id:'cosmic-lullaby', index:13, title:'COSMIC LULLABY', subtitle:'DREAMSCAPE · 88 BPM SINE AMBIENT', bpm, totalBars, totalSteps:totalBars*16, durationSec:49.1, leadWave:'sine', themeColor:'#a864ff', iconType:'dream', ratings:{EASY:1,NORMAL:3,HARD:5}, frames };
       })()
     ];
 
@@ -898,6 +1006,9 @@
       else if (type === 'cyber') { ctx.fillStyle='#07111a';ctx.fillRect(0,0,32,32); ctx.fillStyle='#00ffff';ctx.fillRect(4,4,24,4);ctx.fillRect(4,24,24,4);ctx.fillRect(4,8,4,16);ctx.fillRect(24,8,4,16); ctx.fillStyle='#ff007f';ctx.fillRect(12,12,8,8); }
       else if (type === 'castle') { ctx.fillStyle='#1a0914';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ff3366';ctx.fillRect(6,14,20,14); ctx.fillStyle='#ffcc00';ctx.fillRect(6,8,5,6);ctx.fillRect(21,8,5,6);ctx.fillRect(13,6,6,8); ctx.fillStyle='#000';ctx.fillRect(13,20,6,8); }
       else if (type === 'jump') { ctx.fillStyle='#061a12';ctx.fillRect(0,0,32,32); ctx.fillStyle='#00e436';ctx.fillRect(12,4,8,8);ctx.fillRect(8,12,16,10);ctx.fillRect(4,14,4,12);ctx.fillRect(24,14,4,12); ctx.fillStyle='#ffec27';ctx.fillRect(8,22,6,6);ctx.fillRect(18,22,6,6); }
+      else if (type === 'moon') { ctx.fillStyle='#091124';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ffec27';ctx.fillRect(10,6,8,2);ctx.fillRect(8,8,12,2);ctx.fillRect(6,10,14,4);ctx.fillRect(6,14,12,4);ctx.fillRect(6,18,14,4);ctx.fillRect(8,22,12,2);ctx.fillRect(10,24,8,2); ctx.fillStyle='#091124';ctx.fillRect(13,8,9,2);ctx.fillRect(15,10,7,12);ctx.fillRect(13,22,9,2); ctx.fillStyle='#9be2ff';ctx.fillRect(6,6,2,2);ctx.fillRect(24,10,2,2);ctx.fillRect(22,22,2,2); }
+      else if (type === 'rain') { ctx.fillStyle='#121c24';ctx.fillRect(0,0,32,32); ctx.fillStyle='#8396a8';ctx.fillRect(7,8,18,6);ctx.fillRect(10,5,10,4);ctx.fillRect(5,11,22,5); ctx.fillStyle='#29adff';ctx.fillRect(8,19,2,4);ctx.fillRect(15,21,2,4);ctx.fillRect(22,18,2,4);ctx.fillRect(11,25,2,4);ctx.fillRect(18,26,2,4); ctx.fillStyle='#ffa300';ctx.fillRect(13,10,6,2); }
+      else if (type === 'dream') { ctx.fillStyle='#130b24';ctx.fillRect(0,0,32,32); ctx.fillStyle='#a864ff';ctx.fillRect(6,12,20,8);ctx.fillRect(10,8,12,16); ctx.fillStyle='#ff77a8';ctx.fillRect(9,11,14,10); ctx.fillStyle='#ffec27';ctx.fillRect(14,13,4,6);ctx.fillRect(13,14,6,4); ctx.fillStyle='#ffffff';ctx.fillRect(15,15,2,2);ctx.fillRect(7,7,2,2);ctx.fillRect(23,23,2,2); }
       else { ctx.fillStyle='#240614';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ff004d';ctx.fillRect(6,6,20,16);ctx.fillRect(9,22,14,5); ctx.fillStyle='#090812';ctx.fillRect(9,11,5,5);ctx.fillRect(18,11,5,5); ctx.fillStyle='#ffec27';ctx.fillRect(10,12,3,3);ctx.fillRect(19,12,3,3); }
     }
 
