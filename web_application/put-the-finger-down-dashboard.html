@@ -116,41 +116,130 @@
     .pixel-btn-xs { padding: 0 7px; font-size: 10px; border-width: 1px; height: 22px; min-width: auto; }
     .pixel-btn-sm.playing, .pixel-btn-xs.playing { background: #ffec27; color: #110e24; }
 
-    .song-list { display: flex; flex-direction: column; gap: 6px; max-height: 232px; overflow-y: auto; padding-right: 4px; touch-action: pan-y; }
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 254px;
+      overflow-y: auto;
+      padding-right: 4px;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
     .song-list::-webkit-scrollbar { width: 7px; }
     .song-list::-webkit-scrollbar-track { background: #0b0918; border: 1px solid #3e386e; }
     .song-list::-webkit-scrollbar-thumb { background: #7c73c6; }
 
     .song-card {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 38px 1fr auto;
       align-items: center;
       gap: 10px;
-      padding: 8px 10px;
-      min-height: 56px;
+      padding: 0 10px;
+      height: 58px;
+      min-height: 58px;
+      max-height: 58px;
+      flex-shrink: 0;
       box-sizing: border-box;
       background: #1a1636;
       border: 2px solid #3e386e;
       cursor: pointer;
       box-shadow: 3px 3px 0 #040309;
       transition: background 0.1s, border-color 0.1s;
+      overflow: hidden;
     }
     .song-card:hover { background: #25204d; border-color: #7c73c6; }
     .song-card.selected { background: #261f54; border-color: #ffec27; box-shadow: 3px 3px 0 #040309, inset 4px 0 0 #ffec27; }
-    .song-icon-box { width: 40px; height: 40px; background: #0b0918; border: 2px solid #3e386e; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .song-icon-box {
+      width: 36px;
+      height: 36px;
+      background: #0b0918;
+      border: 2px solid #3e386e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
     .song-card.selected .song-icon-box { border-color: #ffec27; }
-    .song-info-title { font-size: 13px; font-weight: 900; line-height: 1.25; }
+    .song-info-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .song-info-title {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .song-card.selected .song-info-title { color: #ffec27; }
-    .song-info-sub { font-size: 11px; color: #9f99c9; margin-top: 2px; line-height: 1.2; }
-    .song-meta-right { text-align: right; flex-shrink: 0; }
-    .song-bpm-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 6px; background: #0b0918; border: 1px solid #7c73c6; color: #29adff; line-height: 1.2; }
-    .song-best-mini { font-size: 11px; font-weight: 800; color: #00e436; margin-top: 3px; line-height: 1.2; }
+    .song-info-sub {
+      font-size: 10.5px;
+      color: #9f99c9;
+      margin-top: 3px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-diff-chip {
+      font-weight: 800;
+      color: #ffec27;
+    }
+    .song-diff-chip.easy { color: #00e436; }
+    .song-diff-chip.normal { color: #29adff; }
+    .song-diff-chip.hard { color: #ff004d; }
+    .song-meta-right {
+      text-align: right;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+    }
+    .song-bpm-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      height: 18px;
+      box-sizing: border-box;
+      background: #0b0918;
+      border: 1px solid #7c73c6;
+      color: #29adff;
+      line-height: 1;
+    }
+    .song-best-mini {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #00e436;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
 
     .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     @media (max-width: 500px) {
       .controls-grid { grid-template-columns: 1fr; }
-      .song-card { padding: 7px 8px; gap: 8px; min-height: 52px; }
+      .song-card {
+        padding: 0 8px;
+        gap: 8px;
+        height: 56px;
+        min-height: 56px;
+        max-height: 56px;
+      }
+      .song-icon-box { width: 34px; height: 34px; }
       .song-info-title { font-size: 12px; }
+      .song-info-sub { font-size: 10px; margin-top: 2px; }
+      .song-bpm-tag { font-size: 9.5px; padding: 1px 4px; height: 17px; }
+      .song-best-mini { font-size: 10px; }
     }
     .panel-box { background: #1a1636; border: 2px solid #3e386e; padding: 9px 10px; box-shadow: 3px 3px 0 #040309; }
     .box-label { font-size: 10px; font-weight: 900; color: #9f99c9; letter-spacing: 0.7px; margin-bottom: 5px; }
@@ -274,7 +363,7 @@
             <section class="panel-section">
               <div class="section-header">
                 <span class="blink-dot"></span>
-                <span>SELECT STAGE (13 TRACKS)</span>
+                <span>SELECT STAGE (15 TRACKS)</span>
                 <button id="btn-preview" class="pixel-btn-sm" type="button">▶ PREVIEW</button>
               </div>
               <div id="song-list" class="song-list" role="listbox" aria-label="수록곡 목록"></div>
@@ -619,7 +708,7 @@
     }
 
     /* ========================================================================
-       2. 13 CHIPTUNE TRACKS & 39 BEATMAPS (88 BPM -> 200 BPM)
+       2. 15 CHIPTUNE TRACKS & 45 BEATMAPS (88 BPM -> 200 BPM)
        ======================================================================== */
     const NOTE_OFFSETS = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
     function n(s) { if (!s || s === '.') return 0; const m = /^([A-G][#b]?)(-?\d)$/.exec(s); return m ? (parseInt(m[2], 10) + 1) * 12 + NOTE_OFFSETS[m[1]] : 0; }
@@ -925,10 +1014,71 @@
           return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K...H.S.K...S.O.' };
         });
         return { id:'cosmic-lullaby', index:13, title:'COSMIC LULLABY', subtitle:'DREAMSCAPE · 88 BPM SINE AMBIENT', bpm, totalBars, totalSteps:totalBars*16, durationSec:49.1, leadWave:'sine', themeColor:'#a864ff', iconType:'dream', ratings:{EASY:1,NORMAL:3,HARD:5}, frames };
+      })(),
+      // 14. SUNSET HORIZON (114 BPM)
+      (() => {
+        const bpm = 114, totalBars = 24;
+        const prog = [{chord:['G3','B3','D4'],r:'G2',f:'D3'},{chord:['E3','G3','B3'],r:'E2',f:'B2'},{chord:['C4','E4','G4'],r:'C2',f:'G2'},{chord:['D4','F#4','A4'],r:'D2',f:'A2'}];
+        const v = [
+          [[0,'B4',3,'C'],[3,'D5',3,'S'],[6,'G5',2],[8,'F#5',4,'H'],[12,'E5',2],[14,'D5',2]],
+          [[0,'E5',4,'H'],[4,'G5',2],[6,'B5',2],[8,'A5',4,'C'],[12,'G5',2],[14,'E5',2]],
+          [[0,'C5',3,'C'],[3,'E5',3,'S'],[6,'G5',2],[8,'E5',4,'H'],[12,'D5',2],[14,'C5',2]],
+          [[0,'D5',4,'C'],[4,'F#5',2],[6,'A5',2],[8,'G5',8,'H']]
+        ];
+        const h = [
+          [[0,'G5',2,'C'],[2,'B5',2],[4,'D6',4,'H'],[8,'C6',2],[10,'B5',2],[12,'A5',4,'H']],
+          [[0,'E5',2,'C'],[2,'G5',2],[4,'B5',4,'H'],[8,'A5',2],[10,'G5',2],[12,'F#5',4,'H']],
+          [[0,'G5',2,'C'],[2,'E5',2],[4,'C5',4,'H'],[8,'E5',2],[10,'G5',2],[12,'A5',4,'H']],
+          [[0,'B5',2,'C'],[2,'A5',2],[4,'G5',4,'H'],[8,'G5',8,'H']]
+        ];
+        const frames = buildTrackFrames(totalBars, (b) => {
+          const p = prog[b % 4]; const bb = [[0,p.r,2],[2,p.f,2],[4,p.r,2],[6,p.f,2],[8,p.r,2],[10,p.f,2],[12,p.r,2],[14,p.f,2]];
+          if (b < 4) return { lead:[[0,'G4',6,'H'],[8,'B4',4],[12,'D5',4]], chord:p.chord, bass:[[0,p.r,4],[4,p.f,4],[8,p.r,4],[12,p.f,4]], drum:'K.H.S.H.K.H.S.H.' };
+          if (b < 12) return { lead:v[b % 4], chord:p.chord, bass:bb, drum:'K.H.S.H.K.K.S.O.' };
+          if (b >= 16 && b < 20) return { lead:[[0,'G5',8,'H'],[8,'B5',8,'H']], chord:p.chord, bass:[[0,p.r,8],[8,p.f,8]], drum:'K...H...S...O...' };
+          if (b === 23) return { lead:[[0,'D5',2,'C'],[2,'G5',2],[4,'B5',4],[8,'G5',8,'H']], chord:['G3','B3','D4','G4'], bass:[[0,'G2',8],[8,'G2',8]], drum:'K.O.S.K.X.......' };
+          return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K.O.S.H.K.K.S.O.' };
+        });
+        return { id:'sunset-horizon', index:14, title:'SUNSET HORIZON', subtitle:'TROPICAL · 114 BPM ISLAND GROOVE', bpm, totalBars, totalSteps:totalBars*16, durationSec:50.5, leadWave:'square', themeColor:'#ffa300', iconType:'sunset', ratings:{EASY:2,NORMAL:4,HARD:6}, frames };
+      })(),
+      // 15. QUANTUM OVERDRIVE (184 BPM)
+      (() => {
+        const bpm = 184, totalBars = 38;
+        const prog = [{chord:['F#3','A3','C#4'],l:'F#1',h:'F#2'},{chord:['D3','F#3','A3'],l:'D1',h:'D2'},{chord:['A3','C#4','E4'],l:'A1',h:'A2'},{chord:['E3','G#3','B3'],l:'E1',h:'E2'}];
+        const v = [
+          [[0,'F#5',2,'C'],[2,'A5',2],[4,'C#6',2],[6,'E6',2],[8,'D6',4,'H'],[12,'C#6',2],[14,'A5',2]],
+          [[0,'D5',2,'C'],[2,'F#5',2],[4,'A5',2],[6,'D6',2],[8,'C#6',4,'H'],[12,'B5',2],[14,'A5',2]],
+          [[0,'A5',2,'C'],[2,'C#6',2],[4,'E6',4,'H'],[8,'D6',2],[10,'C#6',2],[12,'B5',2],[14,'A5',2]],
+          [[0,'G#5',4,'C'],[4,'B5',2],[6,'D6',2],[8,'C#6',4,'H'],[12,'G#5',4,'C']]
+        ];
+        const h = [
+          [[0,'F#6',2,'C'],[2,'E6',2],[4,'C#6',2],[6,'A5',2],[8,'C#6',4,'H'],[12,'E6',2],[14,'F#6',2]],
+          [[0,'D6',2,'C'],[2,'F#6',2],[4,'A6',4,'H'],[8,'G#6',2],[10,'F#6',2],[12,'E6',4,'H']],
+          [[0,'C#6',2,'C'],[2,'E6',2],[4,'A6',2],[6,'G#6',2],[8,'E6',4,'H'],[12,'C#6',2],[14,'B5',2]],
+          [[0,'G#5',2,'C'],[2,'B5',2],[4,'E6',2],[6,'G#6',2],[8,'F#6',8,'H']]
+        ];
+        const frames = buildTrackFrames(totalBars, (b) => {
+          const p = prog[b % 4]; const bb = [[0,p.l,2],[2,p.h,2],[4,p.l,2],[6,p.h,2],[8,p.l,2],[10,p.h,2],[12,p.l,2],[14,p.h,2]];
+          if (b < 4) return { lead:[[0,'F#5',4,'C'],[4,'C#6',4,'C'],[8,'A5',4],[12,'G#5',4]], chord:p.chord, bass:[[0,p.l,4],[8,p.h,4]], drum:'X.H.S.H.X.X.S.O.' };
+          if (b < 14) return { lead:v[b % 4], chord:p.chord, bass:bb, drum:'K.O.S.H.K.K.S.O.' };
+          if (b >= 22 && b < 28) return { lead:[[0,'F#6',8,'H'],[8,'C#6',8,'H']], chord:p.chord, bass:[[0,p.l,8],[8,p.h,8]], drum:'X...O...S...O...' };
+          if (b === 37) return { lead:[[0,'A6',2,'C'],[2,'F#6',2],[4,'C#6',4],[8,'F#5',8,'H']], chord:['F#3','A3','C#4','F#4'], bass:[[0,'F#1',8],[8,'F#1',8]], drum:'X.X.X.X.X.......' };
+          return { lead:h[b % 4], chord:p.chord, bass:bb, drum:'K.O.S.K.K.O.S.O.' };
+        });
+        return { id:'quantum-overdrive', index:15, title:'QUANTUM OVERDRIVE', subtitle:'CYBER DNB · 184 BPM HI-SPEED GLITCH', bpm, totalBars, totalSteps:totalBars*16, durationSec:49.5, leadWave:'square', themeColor:'#00ffff', iconType:'quantum', ratings:{EASY:4,NORMAL:8,HARD:10}, frames };
       })()
     ];
 
-    SONGS.forEach((s) => { s.charts = { EASY: generateChartForDifficulty(s, 'EASY'), NORMAL: generateChartForDifficulty(s, 'NORMAL'), HARD: generateChartForDifficulty(s, 'HARD') }; });
+    // Sort SONGS strictly by NORMAL difficulty ascending, then by BPM
+    SONGS.sort((a, b) => (a.ratings.NORMAL - b.ratings.NORMAL) || (a.bpm - b.bpm));
+    SONGS.forEach((s, idx) => {
+      s.index = idx + 1;
+      s.charts = {
+        EASY: generateChartForDifficulty(s, 'EASY'),
+        NORMAL: generateChartForDifficulty(s, 'NORMAL'),
+        HARD: generateChartForDifficulty(s, 'HARD')
+      };
+    });
 
     /* ========================================================================
        3. LARGE FULL-SCREEN STAGE, RAIL DASHBOARD & MULTI-TOUCH ENGINE
@@ -1009,6 +1159,8 @@
       else if (type === 'moon') { ctx.fillStyle='#091124';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ffec27';ctx.fillRect(10,6,8,2);ctx.fillRect(8,8,12,2);ctx.fillRect(6,10,14,4);ctx.fillRect(6,14,12,4);ctx.fillRect(6,18,14,4);ctx.fillRect(8,22,12,2);ctx.fillRect(10,24,8,2); ctx.fillStyle='#091124';ctx.fillRect(13,8,9,2);ctx.fillRect(15,10,7,12);ctx.fillRect(13,22,9,2); ctx.fillStyle='#9be2ff';ctx.fillRect(6,6,2,2);ctx.fillRect(24,10,2,2);ctx.fillRect(22,22,2,2); }
       else if (type === 'rain') { ctx.fillStyle='#121c24';ctx.fillRect(0,0,32,32); ctx.fillStyle='#8396a8';ctx.fillRect(7,8,18,6);ctx.fillRect(10,5,10,4);ctx.fillRect(5,11,22,5); ctx.fillStyle='#29adff';ctx.fillRect(8,19,2,4);ctx.fillRect(15,21,2,4);ctx.fillRect(22,18,2,4);ctx.fillRect(11,25,2,4);ctx.fillRect(18,26,2,4); ctx.fillStyle='#ffa300';ctx.fillRect(13,10,6,2); }
       else if (type === 'dream') { ctx.fillStyle='#130b24';ctx.fillRect(0,0,32,32); ctx.fillStyle='#a864ff';ctx.fillRect(6,12,20,8);ctx.fillRect(10,8,12,16); ctx.fillStyle='#ff77a8';ctx.fillRect(9,11,14,10); ctx.fillStyle='#ffec27';ctx.fillRect(14,13,4,6);ctx.fillRect(13,14,6,4); ctx.fillStyle='#ffffff';ctx.fillRect(15,15,2,2);ctx.fillRect(7,7,2,2);ctx.fillRect(23,23,2,2); }
+      else if (type === 'sunset') { ctx.fillStyle='#1d0a26';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ff77a8';ctx.fillRect(0,14,32,4); ctx.fillStyle='#ffa300';ctx.fillRect(10,8,12,10);ctx.fillRect(8,11,16,6); ctx.fillStyle='#ffec27';ctx.fillRect(12,10,8,6); ctx.fillStyle='#091124';ctx.fillRect(0,18,32,14); ctx.fillStyle='#ffa300';ctx.fillRect(6,21,20,2);ctx.fillRect(10,25,12,2);ctx.fillRect(14,29,4,2); }
+      else if (type === 'quantum') { ctx.fillStyle='#060d1f';ctx.fillRect(0,0,32,32); ctx.fillStyle='#00ffff';ctx.fillRect(14,4,8,4);ctx.fillRect(12,8,8,4);ctx.fillRect(10,12,12,4); ctx.fillStyle='#ffffff';ctx.fillRect(14,12,4,4); ctx.fillStyle='#ff007f';ctx.fillRect(8,16,14,4);ctx.fillRect(6,20,8,4);ctx.fillRect(4,24,6,4); ctx.fillStyle='#00ffff';ctx.fillRect(12,18,8,6);ctx.fillRect(16,24,6,4); }
       else { ctx.fillStyle='#240614';ctx.fillRect(0,0,32,32); ctx.fillStyle='#ff004d';ctx.fillRect(6,6,20,16);ctx.fillRect(9,22,14,5); ctx.fillStyle='#090812';ctx.fillRect(9,11,5,5);ctx.fillRect(18,11,5,5); ctx.fillStyle='#ffec27';ctx.fillRect(10,12,3,3);ctx.fillRect(19,12,3,3); }
     }
 
@@ -1069,7 +1221,8 @@
 
         const stars = '★'.repeat(Math.min(5, Math.ceil(song.ratings[diff] / 2)));
         const info = document.createElement('div');
-        info.innerHTML = `<div class="song-info-title">${song.index}. ${song.title}</div><div class="song-info-sub">${song.subtitle} · Lv.${song.ratings[diff]} ${stars}</div>`;
+        info.className = 'song-info-col';
+        info.innerHTML = `<div class="song-info-title">${song.index}. ${song.title}</div><div class="song-info-sub"><span class="song-diff-chip ${diff.toLowerCase()}">Lv.${song.ratings[diff]} ${stars}</span> · ${song.subtitle}</div>`;
         const rec = store.records[`${song.id}:${diff}`];
         const right = document.createElement('div'); right.className = 'song-meta-right';
         right.innerHTML = `<span class="song-bpm-tag">${song.bpm} BPM</span><div class="song-best-mini">${rec ? `${rec.rank} · ${rec.acc.toFixed(1)}%` : 'NO RECORD'}</div>`;
