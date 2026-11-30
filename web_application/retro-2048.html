@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8-BIT RETRO 2048</title>
+  <meta name="description" content="네온 신스웨이브 감성의 레트로 2048 퍼즐! 터치 스와이프와 가상 D-패드로 즐기는 궁극의 숫자 합치기" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT RETRO 2048" />
+  <meta property="og:description" content="네온 신스웨이브 감성의 레트로 2048 퍼즐! 터치 스와이프와 가상 D-패드로 즐기는 궁극의 숫자 합치기" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-2048.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #090717;
+      --card: #15112e;
+      --card-inner: #0b0922;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --grid-bg: #080614;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: none;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 25px rgba(41, 173, 255, 0.15), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .scores-row {
+      display: flex;
+      gap: 6px;
+    }
+    .score-badge {
+      background: #0f0d26;
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: right;
+    }
+    .score-lbl { font-size: 9px; color: #9f96ce; display: block; }
+    .score-val { color: var(--gold); }
+    .best-val { color: var(--cyan); }
+
+    /* 4x4 Grid */
+    .grid-container {
+      position: relative;
+      background: var(--grid-bg);
+      border: 3px solid var(--border);
+      border-radius: 8px;
+      width: 340px;
+      height: 340px;
+      margin: 0 auto 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+      padding: 8px;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.8);
+      touch-action: none;
+    }
+    .grid-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      position: relative;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .grid-cell.pop {
+      animation: cellPop 0.16s ease-out;
+    }
+    @keyframes cellPop {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    /* Tile Colors */
+    .val-2 { background: #1c2a4a; color: #29adff; border-color: #29adff; box-shadow: 0 0 6px rgba(41,173,255,0.3); }
+    .val-4 { background: #133827; color: #00e436; border-color: #00e436; box-shadow: 0 0 6px rgba(0,228,54,0.3); }
+    .val-8 { background: #3d3416; color: #ffec27; border-color: #ffec27; box-shadow: 0 0 8px rgba(255,236,39,0.35); }
+    .val-16 { background: #3d2414; color: #ffa300; border-color: #ffa300; box-shadow: 0 0 8px rgba(255,163,0,0.4); }
+    .val-32 { background: #3d1424; color: #ff004d; border-color: #ff004d; box-shadow: 0 0 10px rgba(255,0,77,0.45); }
+    .val-64 { background: #2f1342; color: #be29ec; border-color: #be29ec; box-shadow: 0 0 10px rgba(190,41,236,0.45); }
+    .val-128 { background: #0c3542; color: #00ffff; border-color: #00ffff; font-size: 18px; box-shadow: 0 0 12px rgba(0,255,255,0.5); }
+    .val-256 { background: #451b0a; color: #ff7700; border-color: #ff7700; font-size: 18px; box-shadow: 0 0 12px rgba(255,119,0,0.5); }
+    .val-512 { background: #450c2f; color: #ff00a0; border-color: #ff00a0; font-size: 18px; box-shadow: 0 0 14px rgba(255,0,160,0.55); }
+    .val-1024 { background: #453c07; color: #ffe600; border-color: #ffe600; font-size: 16px; box-shadow: 0 0 16px rgba(255,230,0,0.6); }
+    .val-2048 { background: linear-gradient(135deg, #ff004d, #ffec27); color: #000; border-color: #fff; font-size: 16px; font-weight: 900; box-shadow: 0 0 20px #ffec27; animation: glow2048 1s infinite alternate; }
+    @keyframes glow2048 { from { box-shadow: 0 0 10px #ff004d; } to { box-shadow: 0 0 24px #ffec27; } }
+
+    /* Virtual D-Pad for Mobile Touch */
+    .dpad-container {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 38px);
+      gap: 5px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .dpad-btn {
+      background: #1e193f;
+      border: 2px solid var(--border);
+      color: var(--cyan);
+      font-size: 16px;
+      font-weight: 900;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+    }
+    .dpad-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 0 0 0 #000;
+      background: var(--border);
+      color: var(--gold);
+    }
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-center { grid-column: 2; grid-row: 2; background: #0c0922; border-color: #2b2559; cursor: default; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 3; }
+
+    /* Controls */
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 7px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    .retro-btn.highlight { border-color: var(--cyan); color: var(--cyan); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+
+    /* Modal Overlay */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .overlay-modal.active { display: flex; }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+    .modal-title.win { color: var(--gold); text-shadow: 0 0 10px rgba(255,236,39,0.5); }
+    .modal-title.over { color: var(--pink); text-shadow: 0 0 10px rgba(255,0,77,0.5); }
+    .modal-body { font-size: 13px; line-height: 1.6; color: #d6d0ff; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">✨ RETRO 2048</div>
+      <div class="scores-row">
+        <div class="score-badge">
+          <span class="score-lbl">SCORE</span>
+          <span class="score-val" id="score-display">0</span>
+        </div>
+        <div class="score-badge">
+          <span class="score-lbl">BEST</span>
+          <span class="best-val" id="best-display">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4x4 Board -->
+    <div class="grid-container" id="grid-container">
+      <!-- 16 Cells generated by JS -->
+    </div>
+
+    <!-- Virtual D-Pad -->
+    <div class="dpad-container">
+      <button class="dpad-btn dpad-up" id="btn-up">▲</button>
+      <button class="dpad-btn dpad-left" id="btn-left">◀</button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn dpad-right" id="btn-right">▶</button>
+      <button class="dpad-btn dpad-down" id="btn-down">▼</button>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-undo" class="retro-btn">↩ UNDO</button>
+      <button id="btn-restart" class="retro-btn highlight">↻ NEW GAME</button>
+    </div>
+
+    <div class="guide">
+      화면을 <strong>스와이프</strong>하거나 <strong>방향키 / 가상 D-패드</strong>로 타일을 밀어 합치세요!<br/>
+      같은 숫자가 충돌하면 하나로 합쳐지며 <strong>2048</strong>에 도전하세요.
+    </div>
+
+    <!-- Overlay Modal -->
+    <div id="game-modal" class="overlay-modal">
+      <div id="modal-title" class="modal-title win">YOU REACHED 2048! 👑</div>
+      <div id="modal-body" class="modal-body">축하합니다! 전설의 2048 타일을 달성했습니다.</div>
+      <button id="modal-btn-restart" class="retro-btn highlight" style="padding:8px 16px;border-color:var(--gold);color:var(--gold);">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO SYNTHESIZER ---
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -20;
+        masterComp.ratio.value = 12;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.12;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function sfx(freq, dur, type='triangle', vol=0.08) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + dur);
+      } catch(e){}
+    }
+
+    const sfxSlide = () => sfx(240, 0.04, 'sine', 0.05);
+    const sfxMerge = (val) => {
+      const base = 380;
+      const pitch = Math.min(1100, base + Math.log2(val) * 65);
+      sfx(pitch, 0.08, 'triangle', 0.08);
+    };
+    const sfxWin = () => {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => sfx(f, 0.16, 'triangle', 0.09), i * 85));
+    };
+    const sfxOver = () => sfx(150, 0.28, 'sawtooth', 0.09);
+
+    // --- 2048 GAME ENGINE ---
+    const SIZE = 4;
+    let grid = [];
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('bluefield_2048_best') || '0', 10);
+    let history = null;
+    let hasWon = false;
+
+    const elGrid = document.getElementById('grid-container');
+    const elScore = document.getElementById('score-display');
+    const elBest = document.getElementById('best-display');
+    const elModal = document.getElementById('game-modal');
+    const elModalTitle = document.getElementById('modal-title');
+    const elModalBody = document.getElementById('modal-body');
+
+    elBest.textContent = bestScore;
+
+    function initBoard() {
+      elGrid.innerHTML = '';
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        cell.id = `cell-${i}`;
+        elGrid.appendChild(cell);
+      }
+    }
+
+    function startNewGame() {
+      grid = Array(SIZE).fill(null).map(() => Array(SIZE).fill(0));
+      score = 0;
+      history = null;
+      hasWon = false;
+      elModal.classList.remove('active');
+      addRandomTile();
+      addRandomTile();
+      updateView();
+    }
+
+    function addRandomTile() {
+      const empty = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === 0) empty.push({ r, c });
+        }
+      }
+      if (empty.length > 0) {
+        const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+        grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+        return { r, c };
+      }
+      return null;
+    }
+
+    function updateView(newTileCoord=null) {
+      elScore.textContent = score;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('bluefield_2048_best', bestScore);
+        elBest.textContent = bestScore;
+      }
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const idx = r * SIZE + c;
+          const cell = document.getElementById(`cell-${idx}`);
+          const val = grid[r][c];
+
+          cell.className = 'grid-cell';
+          if (val > 0) {
+            cell.textContent = val;
+            cell.classList.add(`val-${val}`);
+            if (newTileCoord && newTileCoord.r === r && newTileCoord.c === c) {
+              cell.classList.add('pop');
+            }
+          } else {
+            cell.textContent = '';
+          }
+        }
+      }
+    }
+
+    function saveHistory() {
+      history = {
+        grid: grid.map(row => [...row]),
+        score
+      };
+    }
+
+    function undo() {
+      if (!history) return;
+      grid = history.grid.map(row => [...row]);
+      score = history.score;
+      history = null;
+      sfx(300, 0.06);
+      updateView();
+    }
+
+    // Move Logic
+    function slideRow(row) {
+      let filtered = row.filter(x => x > 0);
+      let mergedRow = [];
+      let mergedScore = 0;
+      let maxMergedVal = 0;
+
+      for (let i = 0; i < filtered.length; i++) {
+        if (i < filtered.length - 1 && filtered[i] === filtered[i + 1]) {
+          const nextVal = filtered[i] * 2;
+          mergedRow.push(nextVal);
+          mergedScore += nextVal;
+          if (nextVal > maxMergedVal) maxMergedVal = nextVal;
+          i++; // Skip merged partner
+        } else {
+          mergedRow.push(filtered[i]);
+        }
+      }
+      while (mergedRow.length < SIZE) mergedRow.push(0);
+      return { row: mergedRow, score: mergedScore, maxMergedVal };
+    }
+
+    function move(direction) {
+      saveHistory();
+      let moved = false;
+      let totalAddScore = 0;
+      let topMerge = 0;
+
+      if (direction === 'LEFT' || direction === 'RIGHT') {
+        for (let r = 0; r < SIZE; r++) {
+          let original = [...grid[r]];
+          if (direction === 'RIGHT') original.reverse();
+          const res = slideRow(original);
+          if (direction === 'RIGHT') res.row.reverse();
+
+          for (let c = 0; c < SIZE; c++) {
+            if (grid[r][c] !== res.row[c]) moved = true;
+            grid[r][c] = res.row[c];
+          }
+          totalAddScore += res.score;
+          if (res.maxMergedVal > topMerge) topMerge = res.maxMergedVal;
+        }
+      } else {
+        for (let c = 0; c < SIZE; c++) {
+          let original = [];
+          for (let r = 0; r < SIZE; r++) original.push(grid[r][c]);
+          if (direction === 'DOWN') original.reverse();
+          const res = slideRow(original);
+          if (direction === 'DOWN') res.row.reverse();
+
+          for (let r = 0; r < SIZE; r++) {
+            if (grid[r][c] !== res.row[r]) moved = true;
+            grid[r][c] = res.row[r];
+          }
+          totalAddScore += res.score;
+          if (res.maxMergedVal > topMerge) topMerge = res.maxMergedVal;
+        }
+      }
+
+      if (moved) {
+        score += totalAddScore;
+        if (topMerge > 0) sfxMerge(topMerge);
+        else sfxSlide();
+
+        const newTile = addRandomTile();
+        updateView(newTile);
+
+        // Check 2048 Win
+        if (!hasWon && grid.some(row => row.includes(2048))) {
+          hasWon = true;
+          sfxWin();
+          setTimeout(() => {
+            elModalTitle.textContent = 'YOU REACHED 2048! 👑';
+            elModalTitle.className = 'modal-title win';
+            elModalBody.innerHTML = `
+              <strong>축하합니다!</strong> 궁극의 2048 네온 타일을 완성했습니다.<br/>
+              현재 스코어: <strong>${score}</strong> 점<br/>
+              계속 플레이하여 더 높은 점수에 도전할 수 있습니다!
+            `;
+            elModal.classList.add('active');
+          }, 400);
+        }
+
+        // Check Game Over
+        if (checkGameOver()) {
+          sfxOver();
+          setTimeout(() => {
+            elModalTitle.textContent = 'GAME OVER 💥';
+            elModalTitle.className = 'modal-title over';
+            elModalBody.innerHTML = `
+              더 이상 이동할 수 있는 타일이 없습니다.<br/>
+              최종 스코어: <strong>${score}</strong> 점
+            `;
+            elModal.classList.add('active');
+          }, 350);
+        }
+      }
+    }
+
+    function checkGameOver() {
+      // Check for empty space
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === 0) return false;
+        }
+      }
+      // Check for adjacent matches
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const val = grid[r][c];
+          if (r < SIZE - 1 && grid[r + 1][c] === val) return false;
+          if (c < SIZE - 1 && grid[r][c + 1] === val) return false;
+        }
+      }
+      return true;
+    }
+
+    // Keyboard handling
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); move('UP'); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); move('DOWN'); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); move('LEFT'); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); move('RIGHT'); }
+      else if (e.key === 'z' || e.key === 'Z') undo();
+    });
+
+    // Touch Swipe handling on Board
+    let startX = 0, startY = 0;
+    elGrid.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    elGrid.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 0) return;
+      const endX = e.changedTouches[0].clientX;
+      const endY = e.changedTouches[0].clientY;
+      const dx = endX - startX;
+      const dy = endY - startY;
+      const absDx = Math.abs(dx);
+      const absDy = Math.abs(dy);
+
+      if (Math.max(absDx, absDy) > 30) {
+        if (absDx > absDy) {
+          move(dx > 0 ? 'RIGHT' : 'LEFT');
+        } else {
+          move(dy > 0 ? 'DOWN' : 'UP');
+        }
+      }
+    }, { passive: true });
+
+    // Buttons
+    document.getElementById('btn-up').addEventListener('click', () => move('UP'));
+    document.getElementById('btn-down').addEventListener('click', () => move('DOWN'));
+    document.getElementById('btn-left').addEventListener('click', () => move('LEFT'));
+    document.getElementById('btn-right').addEventListener('click', () => move('RIGHT'));
+    document.getElementById('btn-undo').addEventListener('click', undo);
+    document.getElementById('btn-restart').addEventListener('click', startNewGame);
+    document.getElementById('modal-btn-restart').addEventListener('click', () => {
+      elModal.classList.remove('active');
+    });
+
+    initBoard();
+    startNewGame();
+  </script>
+</body>
+</html>

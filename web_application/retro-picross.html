@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8-BIT PIXEL PICROSS</title>
+  <meta name="description" content="숫자 힌트로 숨겨진 8비트 도트 그림을 완성하는 네모네모 로직 퍼즐! 귀여운 레트로 캐릭터 컬렉션" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT PIXEL PICROSS" />
+  <meta property="og:description" content="숫자 힌트로 숨겨진 8비트 도트 그림을 완성하는 네모네모 로직 퍼즐! 귀여운 레트로 캐릭터 컬렉션" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-picross.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #080614;
+      --card: #15112e;
+      --card-inner: #0b0920;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --cell-bg: #1c183d;
+      --cell-fill: #29adff;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 25px rgba(0, 228, 54, 0.15), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stage-select {
+      background: #25204d;
+      color: var(--cyan);
+      border: 2px solid var(--cyan);
+      font: 900 11px var(--font);
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 5px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .lives-txt { color: var(--pink); }
+    .timer-txt { color: var(--cyan); }
+    .title-txt { color: var(--gold); }
+
+    /* Picross Nonogram Table */
+    .picross-board-wrap {
+      display: flex;
+      justify-content: center;
+      background: #05040d;
+      border: 3px solid var(--border);
+      padding: 8px;
+      margin-bottom: 8px;
+      overflow-x: auto;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.8);
+    }
+    .picross-table {
+      border-collapse: collapse;
+      margin: 0 auto;
+    }
+    .col-clue {
+      vertical-align: bottom;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold);
+      padding: 2px 2px 5px 2px;
+      line-height: 1.25;
+      background: #0d0a21;
+      border-bottom: 2px solid var(--border);
+      white-space: pre-line;
+    }
+    .row-clue {
+      text-align: right;
+      vertical-align: middle;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold);
+      padding: 2px 6px 2px 2px;
+      background: #0d0a21;
+      border-right: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    .corner-cell {
+      background: #0d0a21;
+      border-right: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .p-cell {
+      width: 28px;
+      height: 28px;
+      background: var(--cell-bg);
+      border: 1px solid #362e66;
+      cursor: pointer;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 15px;
+      font-weight: 900;
+      transition: background 0.1s;
+    }
+    .p-cell:hover {
+      filter: brightness(1.2);
+    }
+    .p-cell.filled {
+      background: var(--cell-fill);
+      box-shadow: inset 0 0 6px rgba(255,255,255,0.4);
+    }
+    .p-cell.crossed {
+      color: #ff004d;
+      background: #110e24;
+    }
+    .p-cell.error {
+      background: #ff004d !important;
+      color: #fff;
+    }
+    /* 5-block separator lines */
+    .p-cell.border-right-thick { border-right: 2px solid #6b5fb0; }
+    .p-cell.border-bottom-thick { border-bottom: 2px solid #6b5fb0; }
+
+    /* Mode Toggle Bar */
+    .mode-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mode-btn {
+      background: #181438;
+      border: 2px solid var(--border);
+      color: #9f96ce;
+      padding: 9px;
+      font: 900 13px var(--font);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mode-btn.active {
+      background: #2a205a;
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(41,173,255,0.3);
+    }
+    .mode-btn.active.cross-mode {
+      border-color: var(--pink);
+      color: var(--pink);
+      box-shadow: 0 0 10px rgba(255,0,77,0.3);
+    }
+
+    /* Controls */
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 7px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    .retro-btn.highlight { border-color: var(--cyan); color: var(--cyan); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+
+    /* Overlay Modal */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .overlay-modal.active { display: flex; }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+    .modal-title.win { color: var(--gold); text-shadow: 0 0 10px rgba(255,236,39,0.5); }
+    .modal-title.over { color: var(--pink); text-shadow: 0 0 10px rgba(255,0,77,0.5); }
+    .modal-body { font-size: 13px; line-height: 1.6; color: #d6d0ff; margin-bottom: 16px; }
+    .pixel-art-preview {
+      margin: 10px 0;
+      border: 2px solid var(--border);
+      padding: 6px;
+      background: #000;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">🧩 PIXEL PICROSS</div>
+      <select id="stage-select" class="stage-select">
+        <option value="0">STAGE 1: HEART (5x5)</option>
+        <option value="1">STAGE 2: CHERRY (5x5)</option>
+        <option value="2">STAGE 3: SWORD (8x8)</option>
+        <option value="3">STAGE 4: MUSHROOM (8x8)</option>
+        <option value="4">STAGE 5: INVADER (8x8)</option>
+        <option value="5">STAGE 6: CAT (10x10)</option>
+        <option value="6">STAGE 7: GHOST (10x10)</option>
+        <option value="7">STAGE 8: GAMEBOY (10x10)</option>
+      </select>
+    </div>
+
+    <div class="status-bar">
+      <span class="title-txt" id="display-title">HEART</span>
+      <span class="timer-txt" id="display-timer">00:00</span>
+      <span class="lives-txt" id="display-lives">❤️❤️❤️</span>
+    </div>
+
+    <!-- Board -->
+    <div class="picross-board-wrap">
+      <table class="picross-table" id="picross-table">
+        <!-- Rendered by JS -->
+      </table>
+    </div>
+
+    <!-- Mode Toggle: Fill or Cross -->
+    <div class="mode-row">
+      <button class="mode-btn active" id="btn-mode-fill">
+        <span>🟦</span> 칠하기 (FILL)
+      </button>
+      <button class="mode-btn cross-mode" id="btn-mode-cross">
+        <span>❌</span> X 표시 (CROSS)
+      </button>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-hint" class="retro-btn highlight">💡 HINT</button>
+      <button id="btn-restart" class="retro-btn">↻ RESTART</button>
+    </div>
+
+    <div class="guide">
+      가로/세로 숫자 힌트를 보고 도트를 채워 숨겨진 픽셀 그림을 완성하세요!<br/>
+      (PC에서는 <strong>좌클릭: 칠하기</strong> / <strong>우클릭: X 표시</strong>)
+    </div>
+
+    <!-- Overlay Modal -->
+    <div id="game-modal" class="overlay-modal">
+      <div id="modal-title" class="modal-title win">PUZZLE COMPLETE! ⭐</div>
+      <div id="modal-body" class="modal-body">도트 그림을 성공적으로 완성했습니다!</div>
+      <div class="modal-btns">
+        <button id="modal-btn-retry" class="retro-btn" style="padding:6px 12px;">↻ REPLAY</button>
+        <button id="modal-btn-next" class="retro-btn highlight" style="padding:6px 12px;border-color:var(--gold);color:var(--gold);">NEXT ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO SYNTHESIZER ---
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -20;
+        masterComp.ratio.value = 12;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.12;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function sfx(freq, dur, type='triangle', vol=0.08) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + dur);
+      } catch(e){}
+    }
+
+    const sfxFill = () => sfx(520, 0.05, 'triangle', 0.07);
+    const sfxCross = () => sfx(340, 0.04, 'sine', 0.05);
+    const sfxError = () => sfx(150, 0.22, 'sawtooth', 0.09);
+    const sfxWin = () => {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => sfx(f, 0.14, 'triangle', 0.08), i * 90));
+    };
+
+    // --- STAGE DEFINITIONS ---
+    const STAGES = [
+      {
+        title: "HEART",
+        color: "#ff004d",
+        map: [
+          ".1.1.",
+          "11111",
+          "11111",
+          ".111.",
+          "..1.."
+        ]
+      },
+      {
+        title: "CHERRY",
+        color: "#ff004d",
+        map: [
+          "..11.",
+          ".1..1",
+          "1....",
+          "11.11",
+          "11.11"
+        ]
+      },
+      {
+        title: "SWORD",
+        color: "#29adff",
+        map: [
+          ".......1",
+          "......11",
+          ".....11.",
+          "....11..",
+          ".1.11...",
+          ".111....",
+          "1.1.....",
+          "1......."
+        ]
+      },
+      {
+        title: "RETRO MUSHROOM",
+        color: "#ffec27",
+        map: [
+          "..1111..",
+          ".1.11.1.",
+          "11111111",
+          "1.1111.1",
+          "11111111",
+          "..1111..",
+          "..1..1..",
+          "..1111.."
+        ]
+      },
+      {
+        title: "SPACE INVADER",
+        color: "#00e436",
+        map: [
+          "..1..1..",
+          "...11...",
+          "..1111..",
+          ".11.1.11",
+          "11111111",
+          "1.1111.1",
+          "1......1",
+          ".1....1."
+        ]
+      },
+      {
+        title: "PIXEL CAT",
+        color: "#ffa300",
+        map: [
+          "1......1..",
+          "11....11..",
+          "11111111..",
+          "1.1..1.1..",
+          "11111111..",
+          ".111111...",
+          ".111111.1.",
+          ".11111111.",
+          ".11..11...",
+          ".11..11..."
+        ]
+      },
+      {
+        title: "ARCADE GHOST",
+        color: "#be29ec",
+        map: [
+          "..111111..",
+          ".11111111.",
+          "1111111111",
+          "1.11..11.1",
+          "1111111111",
+          "1111111111",
+          "1111111111",
+          "1111111111",
+          "1.11.11.11",
+          "1..1..1..1"
+        ]
+      },
+      {
+        title: "GAME BOY",
+        color: "#00ffff",
+        map: [
+          ".11111111.",
+          ".1......1.",
+          ".1.1111.1.",
+          ".1.1..1.1.",
+          ".1.1111.1.",
+          ".1......1.",
+          ".1..1...1.",
+          ".1.111..1.",
+          ".1..1...1.",
+          ".11111111."
+        ]
+      }
+    ];
+
+    // Engine State
+    let curStage = 0;
+    let grid = [];
+    let sol = [];
+    let sizeR = 0, sizeC = 0;
+    let lives = 3;
+    let isGameOver = false;
+    let currentMode = 'fill'; // 'fill' or 'cross'
+    let timerId = null;
+    let seconds = 0;
+
+    const elTable = document.getElementById('picross-table');
+    const elStageSelect = document.getElementById('stage-select');
+    const elTitle = document.getElementById('display-title');
+    const elLives = document.getElementById('display-lives');
+    const elTimer = document.getElementById('display-timer');
+    const elBtnFill = document.getElementById('btn-mode-fill');
+    const elBtnCross = document.getElementById('btn-mode-cross');
+    const elModal = document.getElementById('game-modal');
+    const elModalTitle = document.getElementById('modal-title');
+    const elModalBody = document.getElementById('modal-body');
+
+    // Clue Calculation
+    function calcClues(matrix) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const rowClues = [];
+      const colClues = [];
+
+      // Row clues
+      for (let r = 0; r < rows; r++) {
+        const cList = [];
+        let cur = 0;
+        for (let c = 0; c < cols; c++) {
+          if (matrix[r][c] === 1) cur++;
+          else if (cur > 0) { cList.push(cur); cur = 0; }
+        }
+        if (cur > 0) cList.push(cur);
+        rowClues.push(cList.length > 0 ? cList : [0]);
+      }
+
+      // Column clues
+      for (let c = 0; c < cols; c++) {
+        const cList = [];
+        let cur = 0;
+        for (let r = 0; r < rows; r++) {
+          if (matrix[r][c] === 1) cur++;
+          else if (cur > 0) { cList.push(cur); cur = 0; }
+        }
+        if (cur > 0) cList.push(cur);
+        colClues.push(cList.length > 0 ? cList : [0]);
+      }
+
+      return { rowClues, colClues };
+    }
+
+    function initStage(sIdx) {
+      curStage = sIdx % STAGES.length;
+      const s = STAGES[curStage];
+      document.documentElement.style.setProperty('--cell-fill', s.color);
+
+      sizeR = s.map.length;
+      sizeC = s.map[0].length;
+      sol = s.map.map(row => row.split('').map(ch => ch === '1' ? 1 : 0));
+      grid = Array(sizeR).fill(null).map(() => Array(sizeC).fill(0)); // 0: empty, 1: filled, 2: crossed
+
+      lives = 3;
+      isGameOver = false;
+      seconds = 0;
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        seconds++;
+        const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const ss = String(seconds % 60).padStart(2, '0');
+        elTimer.textContent = `${mm}:${ss}`;
+      }, 1000);
+
+      elStageSelect.value = curStage;
+      elTitle.textContent = s.title;
+      elLives.textContent = '❤️'.repeat(lives);
+      elModal.classList.remove('active');
+
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const { rowClues, colClues } = calcClues(sol);
+      elTable.innerHTML = '';
+
+      // Header row with Column Clues
+      const headerTr = document.createElement('tr');
+      const cornerTh = document.createElement('th');
+      cornerTh.className = 'corner-cell';
+      headerTr.appendChild(cornerTh);
+
+      for (let c = 0; c < sizeC; c++) {
+        const th = document.createElement('th');
+        th.className = 'col-clue';
+        th.textContent = colClues[c].join('\n');
+        headerTr.appendChild(th);
+      }
+      elTable.appendChild(headerTr);
+
+      // Data Rows
+      for (let r = 0; r < sizeR; r++) {
+        const tr = document.createElement('tr');
+        const rowTh = document.createElement('th');
+        rowTh.className = 'row-clue';
+        rowTh.textContent = rowClues[r].join(' ');
+        tr.appendChild(rowTh);
+
+        for (let c = 0; c < sizeC; c++) {
+          const td = document.createElement('td');
+          td.className = 'p-cell';
+          if ((c + 1) % 5 === 0 && c !== sizeC - 1) td.classList.add('border-right-thick');
+          if ((r + 1) % 5 === 0 && r !== sizeR - 1) td.classList.add('border-bottom-thick');
+          td.id = `pcell-${r}-${c}`;
+
+          td.addEventListener('click', () => onCellAction(r, c, currentMode));
+          td.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            onCellAction(r, c, 'cross');
+          });
+
+          tr.appendChild(td);
+        }
+        elTable.appendChild(tr);
+      }
+    }
+
+    function onCellAction(r, c, action) {
+      if (isGameOver || grid[r][c] === 1) return;
+
+      const expected = sol[r][c];
+      const cell = document.getElementById(`pcell-${r}-${c}`);
+
+      if (action === 'fill') {
+        if (expected === 1) {
+          // Correct Fill
+          grid[r][c] = 1;
+          cell.className = 'p-cell filled';
+          cell.textContent = '';
+          sfxFill();
+          checkWin();
+        } else {
+          // Mistake! Marked X instead of fill
+          lives--;
+          sfxError();
+          cell.classList.add('error');
+          setTimeout(() => cell.classList.remove('error'), 350);
+          cell.textContent = '❌';
+          grid[r][c] = 2; // Auto-cross
+          elLives.textContent = '❤️'.repeat(Math.max(0, lives));
+          if (lives <= 0) handleGameOver(false);
+        }
+      } else if (action === 'cross') {
+        if (grid[r][c] === 2) {
+          grid[r][c] = 0;
+          cell.textContent = '';
+          cell.classList.remove('crossed');
+          sfxCross();
+        } else {
+          grid[r][c] = 2;
+          cell.textContent = '❌';
+          cell.classList.add('crossed');
+          sfxCross();
+        }
+      }
+    }
+
+    function checkWin() {
+      let allFilled = true;
+      for (let r = 0; r < sizeR; r++) {
+        for (let c = 0; c < sizeC; c++) {
+          if (sol[r][c] === 1 && grid[r][c] !== 1) {
+            allFilled = false;
+            break;
+          }
+        }
+      }
+      if (allFilled) handleGameOver(true);
+    }
+
+    function handleGameOver(won) {
+      isGameOver = true;
+      clearInterval(timerId);
+
+      if (won) {
+        sfxWin();
+        elModalTitle.textContent = 'STAGE CLEARED! ⭐⭐⭐';
+        elModalTitle.className = 'modal-title win';
+        elModalBody.innerHTML = `
+          <strong>축하합니다!</strong> [${STAGES[curStage].title}] 도트 그림을 완성했습니다.<br/>
+          클리어 시간: <strong>${elTimer.textContent}</strong><br/>
+          남은 라이프: <strong>${lives}</strong> 개
+        `;
+      } else {
+        elModalTitle.textContent = 'GAME OVER 💥';
+        elModalTitle.className = 'modal-title over';
+        elModalBody.innerHTML = `
+          라이프를 모두 소진했습니다!<br/>
+          💡 힌트를 보거나 확실한 칸부터 채워보세요.
+        `;
+      }
+      elModal.classList.add('active');
+    }
+
+    function triggerHint() {
+      if (isGameOver) return;
+      // Find an unfilled correct cell
+      for (let r = 0; r < sizeR; r++) {
+        for (let c = 0; c < sizeC; c++) {
+          if (sol[r][c] === 1 && grid[r][c] !== 1) {
+            onCellAction(r, c, 'fill');
+            return;
+          }
+        }
+      }
+    }
+
+    // Mode Toggle
+    elBtnFill.addEventListener('click', () => {
+      currentMode = 'fill';
+      elBtnFill.classList.add('active');
+      elBtnCross.classList.remove('active');
+    });
+    elBtnCross.addEventListener('click', () => {
+      currentMode = 'cross';
+      elBtnCross.classList.add('active');
+      elBtnFill.classList.remove('active');
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', triggerHint);
+    document.getElementById('btn-restart').addEventListener('click', () => initStage(curStage));
+    document.getElementById('modal-btn-retry').addEventListener('click', () => initStage(curStage));
+    document.getElementById('modal-btn-next').addEventListener('click', () => initStage(curStage + 1));
+    elStageSelect.addEventListener('change', (e) => initStage(parseInt(e.target.value, 10)));
+
+    initStage(0);
+  </script>
+</body>
+</html>
