@@ -118,7 +118,7 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35);
-      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.24s;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease-in 0.14s, filter 0.25s;
       z-index: 2;
     }
     .pixel-tile:hover {
@@ -127,6 +127,11 @@
     }
     .pixel-tile:active {
       transform: scale(0.92);
+    }
+    .pixel-tile.escaping {
+      z-index: 20 !important;
+      filter: brightness(1.35) drop-shadow(0 0 10px var(--cyan)) !important;
+      pointer-events: none;
     }
     .pixel-tile.escaped {
       opacity: 0;
@@ -166,30 +171,34 @@
       100% { box-shadow: 0 0 16px var(--gold), inset 0 0 6px #fff; transform: scale(1.18); }
     }
 
-    /* Blocked Bump Animations */
-    .pixel-tile.bump-u { animation: tileBumpU 0.22s ease-in-out; }
-    .pixel-tile.bump-d { animation: tileBumpD 0.22s ease-in-out; }
-    .pixel-tile.bump-l { animation: tileBumpL 0.22s ease-in-out; }
-    .pixel-tile.bump-r { animation: tileBumpR 0.22s ease-in-out; }
+    /* Blocked Bump Animations - Clearly visible recoil */
+    .pixel-tile.bump-u { animation: tileBumpU 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .pixel-tile.bump-d { animation: tileBumpD 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .pixel-tile.bump-l { animation: tileBumpL 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .pixel-tile.bump-r { animation: tileBumpR 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 
     @keyframes tileBumpU {
       0% { transform: translateY(0); }
-      40% { transform: translateY(-8px); filter: brightness(1.5) drop-shadow(0 0 6px var(--danger)); }
+      35% { transform: translateY(-12px); filter: brightness(1.6) drop-shadow(0 0 8px var(--danger)); }
+      65% { transform: translateY(3px); }
       100% { transform: translateY(0); }
     }
     @keyframes tileBumpD {
       0% { transform: translateY(0); }
-      40% { transform: translateY(8px); filter: brightness(1.5) drop-shadow(0 0 6px var(--danger)); }
+      35% { transform: translateY(12px); filter: brightness(1.6) drop-shadow(0 0 8px var(--danger)); }
+      65% { transform: translateY(-3px); }
       100% { transform: translateY(0); }
     }
     @keyframes tileBumpL {
       0% { transform: translateX(0); }
-      40% { transform: translateX(-8px); filter: brightness(1.5) drop-shadow(0 0 6px var(--danger)); }
+      35% { transform: translateX(-12px); filter: brightness(1.6) drop-shadow(0 0 8px var(--danger)); }
+      65% { transform: translateX(3px); }
       100% { transform: translateY(0); }
     }
     @keyframes tileBumpR {
       0% { transform: translateX(0); }
-      40% { transform: translateX(8px); filter: brightness(1.5) drop-shadow(0 0 6px var(--danger)); }
+      35% { transform: translateX(12px); filter: brightness(1.6) drop-shadow(0 0 8px var(--danger)); }
+      65% { transform: translateX(-3px); }
       100% { transform: translateY(0); }
     }
 
@@ -852,12 +861,13 @@
         moveHistory.push({ tile: tile, livesBefore: lives });
 
         let tx = 0, ty = 0;
-        const dist = 360;
+        const dist = 420;
         if (tile.d === 'U') ty = -dist;
         else if (tile.d === 'D') ty = dist;
         else if (tile.d === 'L') tx = -dist;
         else if (tile.d === 'R') tx = dist;
 
+        tile.el.classList.add('escaping');
         tile.el.style.transform = `translate(${tx}px, ${ty}px)`;
         tile.el.classList.add('escaped');
         sfxEscape();
@@ -897,7 +907,7 @@
             남은 라이프: <strong>${isZenMode ? 'ZEN MODE' : lives + ' / 3'}</strong>
           `;
           elModal.classList.add('active');
-        }, 320);
+        }, 580);
       }
     }
 
@@ -936,6 +946,7 @@
       clearHints();
       const last = moveHistory.pop();
       last.tile.escaped = false;
+      last.tile.el.classList.remove('escaping');
       last.tile.el.style.transform = '';
       last.tile.el.classList.remove('escaped');
       moves = Math.max(0, moves - 1);
