@@ -57,21 +57,7 @@
       height: 100%;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
-      background: radial-gradient(circle at 50% 10%, #1d1642 0%, #07060f 78%);
-    }
-    #app-root.crt-enabled::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 90;
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(255,255,255,0) 0px,
-        rgba(255,255,255,0) 2px,
-        rgba(0,0,0,0.18) 3px,
-        rgba(0,0,0,0.18) 4px
-      );
+      background: radial-gradient(circle at 50% 10%, #15112e 0%, #080614 78%);
     }
 
     /* Slim Top Bar */
@@ -234,7 +220,7 @@
   </style>
 </head>
 <body>
-  <div id="app-root" class="crt-enabled">
+  <div id="app-root">
     <header class="top-bar">
       <div class="brand-group">
         <canvas id="logo-canvas" width="28" height="28" aria-hidden="true"></canvas>
@@ -246,7 +232,6 @@
 
       <div class="top-actions">
         <button id="btn-sfx-toggle" class="pixel-chip active" type="button">SFX:ON</button>
-        <button id="btn-crt-toggle" class="pixel-chip active" type="button">CRT:ON</button>
       </div>
     </header>
 
@@ -854,7 +839,7 @@
     function createEmptyStore() {
       return {
         schemaVersion: 3,
-        settings: { songIdx: 0, difficulty: 'EASY', speed: 1.0, noFail: false, audioOffsetMs: 0, sfx: true, crt: true },
+        settings: { songIdx: 0, difficulty: 'EASY', speed: 1.0, noFail: false, audioOffsetMs: 0, sfx: true },
         records: {},
         analytics: {
           clears: 0, totalJudged: 0, weightedHits: 0, bestCombo: 0,
@@ -919,7 +904,6 @@
     const els = {
       root: document.getElementById('app-root'),
       btnSfx: document.getElementById('btn-sfx-toggle'),
-      btnCrt: document.getElementById('btn-crt-toggle'),
       screenSelect: document.getElementById('screen-select'),
       screenPlay: document.getElementById('screen-play'),
       screenResult: document.getElementById('screen-result'),
@@ -952,9 +936,6 @@
       audio.sfxEnabled = store.settings.sfx;
       els.btnSfx.textContent = store.settings.sfx ? 'SFX:ON' : 'SFX:OFF';
       els.btnSfx.classList.toggle('active', store.settings.sfx);
-      els.root.classList.toggle('crt-enabled', store.settings.crt);
-      els.btnCrt.textContent = store.settings.crt ? 'CRT:ON' : 'CRT:OFF';
-      els.btnCrt.classList.toggle('active', store.settings.crt);
       els.speedDisplay.textContent = `${store.settings.speed.toFixed(1)}x`;
       const off = store.settings.audioOffsetMs;
       els.offsetDisplay.textContent = `${off > 0 ? '+' : ''}${off} ms`;
@@ -1379,7 +1360,6 @@
   els.gameCanvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
   els.btnSfx.addEventListener('click', () => { store.settings.sfx = !store.settings.sfx; saveStore(); syncSettingsUI(); if (store.settings.sfx) audio.playUiBlip(880); });
-  els.btnCrt.addEventListener('click', () => { store.settings.crt = !store.settings.crt; saveStore(); syncSettingsUI(); audio.playUiBlip(660); });
   els.btnPreview.addEventListener('click', () => togglePreview(false));
   els.diffBtns.forEach((b) => b.addEventListener('click', () => { store.settings.difficulty = b.dataset.diff; saveStore(); audio.playUiBlip(780); syncSettingsUI(); renderSongList(); }));
   document.getElementById('speed-down').addEventListener('click', () => { store.settings.speed = Math.max(1.0, Math.round((store.settings.speed - 0.5) * 10) / 10); saveStore(); audio.playUiBlip(540); syncSettingsUI(); });
