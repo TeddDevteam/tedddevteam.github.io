@@ -24,6 +24,8 @@
       --danger: #ff004d;
       --mint: #00e436;
       --font: "Consolas", "Courier New", monospace;
+      --move-duration: 0.95s;
+      --move-fade-delay: 0.35s;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
@@ -46,6 +48,7 @@
       width: 100%;
       text-align: center;
       position: relative;
+      overflow: hidden;
     }
     .header {
       display: flex;
@@ -97,7 +100,7 @@
       margin: 0 auto 8px;
       width: 340px;
       height: 340px;
-      overflow: hidden;
+      overflow: visible; /* Allows escaping arrows to fly across outside the board border */
       box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
       display: flex;
       align-items: center;
@@ -118,7 +121,9 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35);
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease-in 0.14s, filter 0.25s;
+      transition: transform var(--move-duration, 0.95s) cubic-bezier(0.18, 0.9, 0.3, 1), 
+                  opacity calc(var(--move-duration, 0.95s) * 0.65) ease-in var(--move-fade-delay, 0.35s), 
+                  filter 0.25s;
       z-index: 2;
     }
     .pixel-tile:hover {
@@ -129,8 +134,8 @@
       transform: scale(0.92);
     }
     .pixel-tile.escaping {
-      z-index: 20 !important;
-      filter: brightness(1.35) drop-shadow(0 0 10px var(--cyan)) !important;
+      z-index: 35 !important;
+      filter: brightness(1.4) drop-shadow(0 0 14px var(--cyan)) !important;
       pointer-events: none;
     }
     .pixel-tile.escaped {
@@ -295,6 +300,7 @@
     <div class="control-row">
       <button id="btn-hint" class="retro-btn highlight">💡 HINT</button>
       <button id="btn-undo" class="retro-btn">↩ UNDO</button>
+      <button id="btn-speed" class="retro-btn" title="탈출 애니메이션 속도 조절">🐢 SLOW</button>
       <button id="btn-shuffle" class="retro-btn highlight">🎲 SHUFFLE</button>
       <button id="btn-mode" class="retro-btn">⚡ ARCADE</button>
       <button id="btn-restart" class="retro-btn">↻ RESTART</button>
@@ -759,6 +765,22 @@
     const elBtnShuffle = document.getElementById('btn-shuffle');
     const elBtnMode = document.getElementById('btn-mode');
     const elBtnRestart = document.getElementById('btn-restart');
+    const elBtnSpeed = document.getElementById('btn-speed');
+
+    // Speed Control (Default to SLOW 0.95s so animations are crystal clear)
+    const SPEED_MODES = [
+      { id: 'slow', label: '🐢 SLOW', duration: '0.95s', fadeDelay: '0.38s', ms: 950 },
+      { id: 'superslow', label: '🦥 EXTRA', duration: '1.50s', fadeDelay: '0.65s', ms: 1500 },
+      { id: 'normal', label: '⚡ NORMAL', duration: '0.55s', fadeDelay: '0.15s', ms: 550 }
+    ];
+    let curSpeedIdx = 0;
+    function applySpeed(idx) {
+      curSpeedIdx = idx % SPEED_MODES.length;
+      const s = SPEED_MODES[curSpeedIdx];
+      document.documentElement.style.setProperty('--move-duration', s.duration);
+      document.documentElement.style.setProperty('--move-fade-delay', s.fadeDelay);
+      if (elBtnSpeed) elBtnSpeed.textContent = s.label;
+    }
 
     // Populate stage selector with 15 stages
     CHARACTER_TEMPLATES.forEach((s, idx) => {
@@ -898,6 +920,7 @@
       if (left === 0) {
         isGameOver = true;
         sfxWin();
+        const finishDelay = (SPEED_MODES[curSpeedIdx] ? SPEED_MODES[curSpeedIdx].ms : 950) + 120;
         setTimeout(() => {
           elModalTitle.textContent = 'STAGE CLEARED! ⭐⭐⭐';
           elModalTitle.className = 'modal-title win';
@@ -907,7 +930,7 @@
             남은 라이프: <strong>${isZenMode ? 'ZEN MODE' : lives + ' / 3'}</strong>
           `;
           elModal.classList.add('active');
-        }, 580);
+        }, finishDelay);
       }
     }
 
@@ -971,11 +994,15 @@
     elBtnShuffle.addEventListener('click', triggerShuffle);
     elBtnMode.addEventListener('click', toggleMode);
     elBtnRestart.addEventListener('click', () => loadStage(curStageIdx, false));
+    if (elBtnSpeed) {
+      elBtnSpeed.addEventListener('click', () => applySpeed(curSpeedIdx + 1));
+    }
 
     elBtnRetry.addEventListener('click', () => loadStage(curStageIdx, false));
     elBtnShuffleModal.addEventListener('click', () => loadStage(curStageIdx, true));
     elBtnNext.addEventListener('click', () => loadStage(curStageIdx + 1, true));
 
+    applySpeed(0);
     loadStage(0, true);
   </script>
 </body>
