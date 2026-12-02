@@ -116,10 +116,13 @@
       border: 2px solid var(--border);
       padding: 8px 10px;
       margin-bottom: 10px;
-      font-size: 13px;
+      font-size: clamp(11px, 3.2vw, 13px);
       font-weight: 900;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.2px;
       color: #d6d0ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .turn-banner.watch { border-color: var(--gold); color: var(--gold); }
     .turn-banner.play { border-color: var(--lime); color: var(--lime); }
@@ -491,7 +494,7 @@
       state = 'showing';
       playerIdx = 0;
       renderDots();
-      setBanner(mode === 'reverse' ? '👀 순서를 기억하세요! (거꾸로 입력)' : '👀 빛과 소리를 잘 기억하세요!', 'watch');
+      setBanner(mode === 'reverse' ? '👀 순서를 기억! (거꾸로 입력)' : '👀 빛과 소리를 기억하세요!', 'watch');
 
       const { interval, lit } = getStepTiming();
       sequence.forEach((padIdx, i) => {
@@ -503,7 +506,7 @@
       schedule(() => {
         state = 'input';
         renderDots();
-        setBanner(mode === 'reverse' ? '🔁 YOUR TURN! 거꾸로 입력하세요!' : '🎹 YOUR TURN! 순서대로 터치하세요!', 'play');
+        setBanner(mode === 'reverse' ? '🔁 YOUR TURN! 거꾸로 입력!' : '🎹 YOUR TURN! 순서대로 터치!', 'play');
       }, 360 + sequence.length * interval);
     }
 
@@ -554,7 +557,7 @@
             localStorage.setItem(BEST_KEY, String(bestScore));
           }
           updateHUD();
-          setBanner(`✨ ROUND ${round} CLEAR! 다음 라운드 준비...`, 'play');
+          setBanner(`✨ ROUND ${round} CLEAR! NEXT...`, 'play');
           schedule(() => sfxLevelClear(), 180);
           schedule(() => nextRound(), 950);
         }
@@ -563,7 +566,7 @@
         sfxWrong();
         pads[expectedIdx].classList.add('lit');
         schedule(() => pads[expectedIdx].classList.remove('lit'), 500);
-        setBanner(`💥 GAME OVER! (ROUND ${round} · SCORE ${score})`, 'fail');
+        setBanner(`💥 GAME OVER! R${round} · ${score}점`, 'fail');
         btnStart.textContent = '▶ PLAY AGAIN';
       }
     }
@@ -597,7 +600,7 @@
         replayUsed = true;
         playSequence();
       } else if (state === 'input' && replayUsed) {
-        setBanner('⚠️ 라운드당 1회만 다시 들을 수 있습니다!', 'watch');
+        setBanner('⚠️ 라운드당 1회만 다시 듣기 가능!', 'watch');
       }
     });
 
