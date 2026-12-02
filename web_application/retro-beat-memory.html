@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BEAT MEMORY - 8-BIT RHYTHM SIMON</title>
+  <meta name="description" content="네온 불빛과 8비트 사운드 패턴을 기억해 따라 치는 리듬 기억력 테스트! CLASSIC, TURBO, REVERSE 모드 지원" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="BEAT MEMORY - 8-BIT RHYTHM MEMORY" />
+  <meta property="og:description" content="네온 불빛과 8비트 사운드 패턴을 기억해 따라 치는 리듬 기억력 테스트!" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-beat-memory.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #080614;
+      --card: #14112e;
+      --card-inner: #0b0920;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 28px rgba(255, 236, 39, 0.14), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+      gap: 6px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-shadow: 0 0 8px rgba(255, 236, 39, 0.4);
+    }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .lobby-link {
+      background: #25204d;
+      color: #d6d0ff;
+      border: 2px solid var(--border);
+      font: 900 10px var(--font);
+      padding: 4px 7px;
+      text-decoration: none;
+    }
+    .lobby-link:hover { border-color: var(--gold); color: var(--gold); }
+
+    .mode-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mode-btn {
+      flex: 1;
+      background: #1b173d;
+      border: 2px solid var(--border);
+      color: #b7b0e8;
+      padding: 6px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(41, 173, 255, 0.14);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .round-txt { color: var(--cyan); }
+    .score-txt { color: var(--gold); }
+    .best-txt { color: var(--lime); }
+
+    .turn-banner {
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #d6d0ff;
+    }
+    .turn-banner.watch { border-color: var(--gold); color: var(--gold); }
+    .turn-banner.play { border-color: var(--lime); color: var(--lime); }
+    .turn-banner.fail { border-color: var(--pink); color: var(--pink); }
+
+    .pad-stage {
+      position: relative;
+      background: #060412;
+      border: 3px solid var(--border);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.9);
+    }
+    .pad-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .beat-pad {
+      aspect-ratio: 1 / 1;
+      border: 3px solid #2b2556;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.06s, filter 0.08s, box-shadow 0.08s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .beat-pad .pad-note {
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .beat-pad .pad-key {
+      font-size: 11px;
+      font-weight: 900;
+      opacity: 0.78;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.38);
+    }
+
+    .pad-0 {
+      background: #0d2b45;
+      border-color: #1f6fa8;
+      color: #8ee0ff;
+      box-shadow: inset 0 0 14px rgba(41, 173, 255, 0.25), 0 4px 0 #000;
+    }
+    .pad-0.lit {
+      background: #29adff;
+      border-color: #ffffff;
+      color: #041524;
+      box-shadow: 0 0 28px #29adff, inset 0 0 18px #fff;
+      transform: scale(0.97);
+    }
+
+    .pad-1 {
+      background: #420c23;
+      border-color: #a6174a;
+      color: #ff9bbd;
+      box-shadow: inset 0 0 14px rgba(255, 0, 77, 0.25), 0 4px 0 #000;
+    }
+    .pad-1.lit {
+      background: #ff004d;
+      border-color: #ffffff;
+      color: #fff;
+      box-shadow: 0 0 28px #ff004d, inset 0 0 18px #fff;
+      transform: scale(0.97);
+    }
+
+    .pad-2 {
+      background: #3d3408;
+      border-color: #a89614;
+      color: #fff6a8;
+      box-shadow: inset 0 0 14px rgba(255, 236, 39, 0.25), 0 4px 0 #000;
+    }
+    .pad-2.lit {
+      background: #ffec27;
+      border-color: #ffffff;
+      color: #1f1900;
+      box-shadow: 0 0 28px #ffec27, inset 0 0 18px #fff;
+      transform: scale(0.97);
+    }
+
+    .pad-3 {
+      background: #093b1a;
+      border-color: #129138;
+      color: #9effb8;
+      box-shadow: inset 0 0 14px rgba(0, 228, 54, 0.25), 0 4px 0 #000;
+    }
+    .pad-3.lit {
+      background: #00e436;
+      border-color: #ffffff;
+      color: #03210b;
+      box-shadow: 0 0 28px #00e436, inset 0 0 18px #fff;
+      transform: scale(0.97);
+    }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 14px;
+      margin-top: 12px;
+    }
+    .p-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: #231e4a;
+      border: 1px solid #443c7d;
+    }
+    .p-dot.done { background: var(--lime); border-color: #fff; box-shadow: 0 0 6px var(--lime); }
+    .p-dot.curr { background: var(--gold); border-color: #fff; }
+
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 9px 6px;
+      font: 900 12px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    .retro-btn.highlight { border-color: var(--lime); color: var(--lime); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">🎵 BEAT MEMORY</div>
+      <div class="header-right">
+        <a href="index.html" class="lobby-link">◀ LOBBY</a>
+      </div>
+    </div>
+
+    <div class="mode-row">
+      <button class="mode-btn active" data-mode="classic">CLASSIC</button>
+      <button class="mode-btn" data-mode="turbo">TURBO ⚡</button>
+      <button class="mode-btn" data-mode="reverse">REVERSE 🔁</button>
+    </div>
+
+    <div class="status-bar">
+      <span class="round-txt" id="display-round">ROUND: 0</span>
+      <span class="score-txt" id="display-score">SCORE: 0</span>
+      <span class="best-txt" id="display-best">BEST: 0</span>
+    </div>
+
+    <div id="turn-banner" class="turn-banner">START 버튼을 눌러 리듬을 기억하세요!</div>
+
+    <div class="pad-stage">
+      <div class="pad-grid">
+        <button type="button" class="beat-pad pad-0" data-pad="0">
+          <span class="pad-note">DO ♪</span>
+          <span class="pad-key">Q / 1</span>
+        </button>
+        <button type="button" class="beat-pad pad-1" data-pad="1">
+          <span class="pad-note">MI ♫</span>
+          <span class="pad-key">W / 2</span>
+        </button>
+        <button type="button" class="beat-pad pad-2" data-pad="2">
+          <span class="pad-note">SOL ♪</span>
+          <span class="pad-key">A / 3</span>
+        </button>
+        <button type="button" class="beat-pad pad-3" data-pad="3">
+          <span class="pad-note">DO+ ♬</span>
+          <span class="pad-key">S / 4</span>
+        </button>
+      </div>
+      <div id="progress-dots" class="progress-dots"></div>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-start" class="retro-btn highlight">▶ START GAME</button>
+      <button id="btn-replay" class="retro-btn">🔊 HEAR AGAIN</button>
+    </div>
+
+    <div class="guide">
+      빛과 소리가 울리는 순서를 기억해 <strong>패드 터치</strong> 또는 <strong>Q/W/A/S (1~4)</strong>로 따라 치세요!<br/>
+      <strong>REVERSE 모드</strong>는 나온 순서의 <strong>반대(거꾸로)</strong>로 입력하는 고난도 모드입니다.
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO ENGINE ---
+    let audioCtx = null;
+    let masterComp = null;
+    let masterGain = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    const PAD_FREQS = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+
+    function playPadTone(padIdx, dur = 0.24) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const f = PAD_FREQS[padIdx];
+        const o1 = audioCtx.createOscillator();
+        const o2 = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o1.type = 'square';
+        o2.type = 'triangle';
+        o1.frequency.setValueAtTime(f, now);
+        o2.frequency.setValueAtTime(f * 0.5, now);
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o1.connect(g); o2.connect(g); g.connect(out);
+        o1.start(now); o2.start(now);
+        o1.stop(now + dur + 0.01); o2.stop(now + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function sfxLevelClear() {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      [659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => {
+          try {
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+            o.connect(g); g.connect(out);
+            o.start(now); o.stop(now + 0.13);
+          } catch (e) {}
+        }, idx * 70);
+      });
+    }
+
+    function sfxWrong() {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(190, now);
+        o.frequency.linearRampToValueAtTime(95, now + 0.35);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + 0.38);
+      } catch (e) {}
+    }
+
+    // --- GAME STATE ---
+    const BEST_KEY = 'bluefield_beat_memory_best';
+    let mode = 'classic';
+    let sequence = [];
+    let playerIdx = 0;
+    let round = 0;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+    let state = 'idle'; // 'idle' | 'showing' | 'input' | 'over'
+    let replayUsed = false;
+    let timers = [];
+
+    const pads = Array.from(document.querySelectorAll('.beat-pad'));
+    const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+    const elRound = document.getElementById('display-round');
+    const elScore = document.getElementById('display-score');
+    const elBest = document.getElementById('display-best');
+    const elBanner = document.getElementById('turn-banner');
+    const elDots = document.getElementById('progress-dots');
+    const btnStart = document.getElementById('btn-start');
+    const btnReplay = document.getElementById('btn-replay');
+
+    function clearAllTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+    }
+
+    function schedule(fn, ms) {
+      const id = setTimeout(fn, ms);
+      timers.push(id);
+      return id;
+    }
+
+    function updateHUD() {
+      elRound.textContent = `ROUND: ${round}`;
+      elScore.textContent = `SCORE: ${score}`;
+      elBest.textContent = `BEST: ${bestScore}`;
+    }
+
+    function setBanner(text, cls = '') {
+      elBanner.textContent = text;
+      elBanner.className = 'turn-banner ' + cls;
+    }
+
+    function renderDots() {
+      elDots.innerHTML = '';
+      if (sequence.length === 0) return;
+      for (let i = 0; i < sequence.length; i++) {
+        const d = document.createElement('span');
+        d.className = 'p-dot';
+        if (state === 'input') {
+          if (i < playerIdx) d.classList.add('done');
+          else if (i === playerIdx) d.classList.add('curr');
+        }
+        elDots.appendChild(d);
+      }
+    }
+
+    function flashPad(idx, durationMs = 240) {
+      const pad = pads[idx];
+      if (!pad) return;
+      pad.classList.add('lit');
+      playPadTone(idx, durationMs / 1000);
+      schedule(() => pad.classList.remove('lit'), Math.max(120, durationMs - 30));
+    }
+
+    function getStepTiming() {
+      if (mode === 'turbo') {
+        const step = Math.max(220, 480 - round * 22);
+        return { interval: step, lit: Math.max(140, step - 90) };
+      }
+      const step = Math.max(300, 580 - round * 16);
+      return { interval: step, lit: Math.max(190, step - 130) };
+    }
+
+    function playSequence() {
+      clearAllTimers();
+      state = 'showing';
+      playerIdx = 0;
+      renderDots();
+      setBanner(mode === 'reverse' ? '👀 순서를 기억하세요! (거꾸로 입력)' : '👀 빛과 소리를 잘 기억하세요!', 'watch');
+
+      const { interval, lit } = getStepTiming();
+      sequence.forEach((padIdx, i) => {
+        schedule(() => {
+          flashPad(padIdx, lit);
+        }, 320 + i * interval);
+      });
+
+      schedule(() => {
+        state = 'input';
+        renderDots();
+        setBanner(mode === 'reverse' ? '🔁 YOUR TURN! 거꾸로 입력하세요!' : '🎹 YOUR TURN! 순서대로 터치하세요!', 'play');
+      }, 360 + sequence.length * interval);
+    }
+
+    function nextRound() {
+      round++;
+      replayUsed = false;
+      sequence.push(Math.floor(Math.random() * 4));
+      updateHUD();
+      playSequence();
+    }
+
+    function startGame() {
+      clearAllTimers();
+      pads.forEach(p => p.classList.remove('lit'));
+      sequence = [];
+      round = 0;
+      score = 0;
+      playerIdx = 0;
+      updateHUD();
+      btnStart.textContent = '↻ RESTART';
+      nextRound();
+    }
+
+    function handlePadPress(idx) {
+      getAudio();
+      if (state !== 'input') return;
+
+      const expectedIdx = mode === 'reverse'
+        ? sequence[sequence.length - 1 - playerIdx]
+        : sequence[playerIdx];
+
+      if (idx === expectedIdx) {
+        flashPad(idx, 200);
+        playerIdx++;
+        score += mode === 'classic' ? 10 : 15;
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        }
+        updateHUD();
+        renderDots();
+
+        if (playerIdx >= sequence.length) {
+          state = 'showing';
+          score += round * (mode === 'classic' ? 20 : 30);
+          if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem(BEST_KEY, String(bestScore));
+          }
+          updateHUD();
+          setBanner(`✨ ROUND ${round} CLEAR! 다음 라운드 준비...`, 'play');
+          schedule(() => sfxLevelClear(), 180);
+          schedule(() => nextRound(), 950);
+        }
+      } else {
+        state = 'over';
+        sfxWrong();
+        pads[expectedIdx].classList.add('lit');
+        schedule(() => pads[expectedIdx].classList.remove('lit'), 500);
+        setBanner(`💥 GAME OVER! (ROUND ${round} · SCORE ${score})`, 'fail');
+        btnStart.textContent = '▶ PLAY AGAIN';
+      }
+    }
+
+    pads.forEach(pad => {
+      pad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const idx = parseInt(pad.dataset.pad, 10);
+        handlePadPress(idx);
+      });
+    });
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        getAudio();
+        modeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        if (state !== 'idle') startGame();
+      });
+    });
+
+    btnStart.addEventListener('click', () => {
+      getAudio();
+      startGame();
+    });
+
+    btnReplay.addEventListener('click', () => {
+      getAudio();
+      if (state === 'input' && !replayUsed) {
+        replayUsed = true;
+        playSequence();
+      } else if (state === 'input' && replayUsed) {
+        setBanner('⚠️ 라운드당 1회만 다시 들을 수 있습니다!', 'watch');
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const map = { KeyQ: 0, Digit1: 0, KeyW: 1, Digit2: 1, KeyA: 2, Digit3: 2, KeyS: 3, Digit4: 3 };
+      if (e.code in map) {
+        e.preventDefault();
+        handlePadPress(map[e.code]);
+      } else if (e.code === 'Space' && (state === 'idle' || state === 'over')) {
+        e.preventDefault();
+        startGame();
+      }
+    });
+
+    updateHUD();
+  </script>
+</body>
+</html>

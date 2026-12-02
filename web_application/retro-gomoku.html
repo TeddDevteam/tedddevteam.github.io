@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8-BIT GOMOKU - RETRO AI BOARD</title>
+  <meta name="description" content="인공지능 AI와 두는 8비트 레트로 오목! EASY/NORMAL/HARD 난이도, 모바일 2-TAP 조준 및 무르기 지원" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BlueField Web Arcade" />
+  <meta property="og:title" content="8-BIT GOMOKU - RETRO AI BOARD" />
+  <meta property="og:description" content="인공지능 AI와 두는 8비트 레트로 오목! 3단계 AI 난이도 지원" />
+  <meta property="og:image" content="https://tedddevteam.github.io/web_application/og-arcade-hub.png" />
+  <meta property="og:url" content="https://tedddevteam.github.io/web_application/retro-gomoku.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../atelier_logo.png" />
+  <style>
+    :root {
+      --bg: #080614;
+      --card: #14112e;
+      --card-inner: #0b0920;
+      --border: #443c7d;
+      --gold: #ffec27;
+      --cyan: #29adff;
+      --pink: #ff004d;
+      --lime: #00e436;
+      --font: "Consolas", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: #f4f4ff;
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+      touch-action: manipulation;
+    }
+    .game-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 28px rgba(0, 228, 54, 0.12), 5px 5px 0 #000;
+      padding: 12px;
+      max-width: 450px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 6px;
+      gap: 6px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--lime);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .diff-select {
+      background: #25204d;
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      font: 900 11px var(--font);
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+    .lobby-link {
+      background: #25204d;
+      color: #d6d0ff;
+      border: 2px solid var(--border);
+      font: 900 10px var(--font);
+      padding: 4px 7px;
+      text-decoration: none;
+    }
+    .lobby-link:hover { border-color: var(--gold); color: var(--gold); }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .turn-txt { color: var(--cyan); }
+    .moves-txt { color: var(--gold); }
+    .record-txt { color: var(--lime); }
+
+    .board-wrap {
+      position: relative;
+      background: #1a1338;
+      border: 3px solid var(--border);
+      margin: 0 auto 8px;
+      width: 100%;
+      max-width: 396px;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .retro-btn {
+      flex: 1;
+      background: #25204d;
+      border: 2px solid var(--border);
+      color: #f0eeff;
+      padding: 8px 4px;
+      font: 900 11px var(--font);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: all 0.1s;
+    }
+    .retro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .retro-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    .retro-btn.active-mode { border-color: var(--cyan); color: var(--cyan); }
+    .retro-btn.highlight { border-color: var(--lime); color: var(--lime); }
+
+    .guide {
+      font-size: 11px;
+      color: #9f97d0;
+      line-height: 1.45;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.86);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+    .overlay-modal.active { display: flex; }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+    .modal-title.win { color: var(--gold); text-shadow: 0 0 10px rgba(255,236,39,0.5); }
+    .modal-title.lose { color: var(--pink); text-shadow: 0 0 10px rgba(255,0,77,0.5); }
+    .modal-body { font-size: 13px; line-height: 1.6; color: #d6d0ff; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="header">
+      <div class="title">⚫ 8-BIT GOMOKU</div>
+      <div class="header-right">
+        <select id="diff-select" class="diff-select" title="AI 난이도">
+          <option value="easy">AI: EASY</option>
+          <option value="normal" selected>AI: NORMAL</option>
+          <option value="hard">AI: HARD</option>
+        </select>
+        <a href="index.html" class="lobby-link">◀ LOBBY</a>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span class="turn-txt" id="display-turn">⚫ YOUR TURN</span>
+      <span class="moves-txt" id="display-moves">MOVES: 0</span>
+      <span class="record-txt" id="display-record">0W 0L</span>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="board-canvas" width="390" height="390"></canvas>
+
+      <div id="result-modal" class="overlay-modal">
+        <div id="modal-title" class="modal-title win">VICTORY! 🏆</div>
+        <div id="modal-body" class="modal-body">5목을 완성하여 AI를 이겼습니다!</div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-modal-view" class="retro-btn" style="padding:8px 14px;">👀 판 보기</button>
+          <button id="btn-modal-new" class="retro-btn highlight" style="padding:8px 14px;">▶ NEW GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <button id="btn-aim" class="retro-btn active-mode">🎯 2-TAP: ON</button>
+      <button id="btn-undo" class="retro-btn">↩ UNDO</button>
+      <button id="btn-restart" class="retro-btn highlight">↻ NEW GAME</button>
+    </div>
+
+    <div class="guide">
+      가로·세로·대각선으로 <strong>5알</strong>을 먼저 연결하면 승리! (흑: 플레이어 선공 · 백: AI)<br/>
+      <strong>2-TAP ON</strong>일 때는 한 번 눌러 조준 후, 같은 자리를 다시 누르면 착수됩니다.
+    </div>
+  </div>
+
+  <script>
+    // --- 8-BIT AUDIO ---
+    let audioCtx = null, masterComp = null, masterGain = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioClass) audioCtx = new AudioClass();
+      }
+      if (!audioCtx) return null;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!masterComp) {
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.value = -16;
+        masterComp.ratio.value = 8;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterComp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      return masterComp;
+    }
+
+    function playTone(f1, f2, dur, type = 'square', vol = 0.2) {
+      const out = getAudio(); if (!out || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(out);
+        o.start(now); o.stop(now + dur + 0.01);
+      } catch (e) {}
+    }
+
+    const sfxStonePlayer = () => playTone(560, 220, 0.055, 'triangle', 0.28);
+    const sfxStoneAI = () => playTone(420, 170, 0.055, 'square', 0.16);
+    const sfxAim = () => playTone(740, 740, 0.03, 'sine', 0.12);
+    const sfxUndo = () => playTone(380, 260, 0.08, 'triangle', 0.18);
+    const sfxWin = () => {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.12, 'square', 0.2), i * 85));
+    };
+    const sfxLose = () => {
+      [340, 280, 220, 160].forEach((f, i) => setTimeout(() => playTone(f, f * 0.9, 0.14, 'sawtooth', 0.2), i * 100));
+    };
+
+    // --- GOMOKU ENGINE ---
+    const SIZE = 15;
+    const CELL = 26;
+    const PAD = 13;
+    const RECORD_KEY = 'bluefield_gomoku_record';
+
+    let board = [];
+    let history = [];
+    let gameOver = false;
+    let aiThinking = false;
+    let difficulty = 'normal';
+    let twoTapMode = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    let aimCell = null;
+    let winLine = null;
+    let record = { w: 0, l: 0 };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null');
+      if (saved && typeof saved.w === 'number') record = saved;
+    } catch (e) {}
+
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const elTurn = document.getElementById('display-turn');
+    const elMoves = document.getElementById('display-moves');
+    const elRecord = document.getElementById('display-record');
+    const elModal = document.getElementById('result-modal');
+    const elModalTitle = document.getElementById('modal-title');
+    const elModalBody = document.getElementById('modal-body');
+    const btnAim = document.getElementById('btn-aim');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRestart = document.getElementById('btn-restart');
+    const diffSelect = document.getElementById('diff-select');
+
+    function updateAimBtn() {
+      btnAim.textContent = twoTapMode ? '🎯 2-TAP: ON' : '🎯 2-TAP: OFF';
+      btnAim.classList.toggle('active-mode', twoTapMode);
+    }
+
+    function updateHUD() {
+      if (gameOver) {
+        elTurn.textContent = winLine ? '🏁 GAME FINISHED' : '🤝 DRAW';
+      } else if (aiThinking) {
+        elTurn.textContent = '🤖 AI THINKING...';
+        elTurn.style.color = '#ffec27';
+      } else {
+        elTurn.textContent = '⚫ YOUR TURN';
+        elTurn.style.color = '#29adff';
+      }
+      elMoves.textContent = `MOVES: ${history.length}`;
+      elRecord.textContent = `${record.w}W ${record.l}L`;
+    }
+
+    function initGame() {
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+      history = [];
+      gameOver = false;
+      aiThinking = false;
+      aimCell = null;
+      winLine = null;
+      elModal.classList.remove('active');
+      updateHUD();
+      drawBoard();
+    }
+
+    const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+
+    function checkWinAt(r, c, player) {
+      for (const [dr, dc] of DIRS) {
+        const line = [[r, c]];
+        for (let step = 1; step < 5; step++) {
+          const nr = r + dr * step, nc = c + dc * step;
+          if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== player) break;
+          line.push([nr, nc]);
+        }
+        for (let step = 1; step < 5; step++) {
+          const nr = r - dr * step, nc = c - dc * step;
+          if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== player) break;
+          line.unshift([nr, nc]);
+        }
+        if (line.length >= 5) return line;
+      }
+      return null;
+    }
+
+    function scoreLine(count, openEnds) {
+      if (count >= 5) return 1000000;
+      if (count === 4) {
+        if (openEnds === 2) return 120000;
+        if (openEnds === 1) return 15000;
+      }
+      if (count === 3) {
+        if (openEnds === 2) return 9000;
+        if (openEnds === 1) return 1200;
+      }
+      if (count === 2) {
+        if (openEnds === 2) return 600;
+        if (openEnds === 1) return 100;
+      }
+      if (count === 1 && openEnds === 2) return 35;
+      return 5;
+    }
+
+    function evaluatePoint(r, c, player) {
+      let total = 0;
+      board[r][c] = player;
+      for (const [dr, dc] of DIRS) {
+        let count = 1;
+        let openEnds = 0;
+
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === player) {
+          count++; nr += dr; nc += dc;
+        }
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === 0) openEnds++;
+
+        nr = r - dr; nc = c - dc;
+        while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === player) {
+          count++; nr -= dr; nc -= dc;
+        }
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === 0) openEnds++;
+
+        total += scoreLine(count, openEnds);
+      }
+      board[r][c] = 0;
+      return total;
+    }
+
+    function getCandidates() {
+      const cands = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] !== 0) continue;
+          let near = false;
+          for (let dr = -2; dr <= 2 && !near; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] !== 0) {
+                near = true; break;
+              }
+            }
+          }
+          if (near) cands.push([r, c]);
+        }
+      }
+      if (cands.length === 0) return [[7, 7]];
+      return cands;
+    }
+
+    function chooseAIMove() {
+      const cands = getCandidates();
+      const scored = cands.map(([r, c]) => {
+        const atk = evaluatePoint(r, c, 2);
+        const def = evaluatePoint(r, c, 1);
+        const centerBonus = (14 - (Math.abs(r - 7) + Math.abs(c - 7))) * 2;
+        const combined = atk >= 1000000 ? atk * 2 : (def >= 1000000 ? def * 1.5 : atk * 1.08 + def + centerBonus);
+        return { r, c, score: combined, atk, def };
+      });
+      scored.sort((a, b) => b.score - a.score);
+
+      if (difficulty === 'easy') {
+        const pool = scored.slice(0, Math.min(4, scored.length));
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      if (difficulty === 'normal' || scored[0].score >= 100000) {
+        return scored[0];
+      }
+
+      // HARD: 2-ply lookahead on top 8 candidates
+      const top = scored.slice(0, Math.min(8, scored.length));
+      let bestMove = top[0];
+      let bestVal = -Infinity;
+      for (const m of top) {
+        board[m.r][m.c] = 2;
+        const oppCands = getCandidates();
+        let maxOppThreat = 0;
+        for (const [or, oc] of oppCands) {
+          const t = evaluatePoint(or, oc, 1) + evaluatePoint(or, oc, 2) * 0.4;
+          if (t > maxOppThreat) maxOppThreat = t;
+        }
+        board[m.r][m.c] = 0;
+        const val = m.score - maxOppThreat * 0.68;
+        if (val > bestVal) {
+          bestVal = val;
+          bestMove = m;
+        }
+      }
+      return bestMove;
+    }
+
+    function placeStone(r, c, player) {
+      board[r][c] = player;
+      history.push({ r, c, player });
+      aimCell = null;
+      const line = checkWinAt(r, c, player);
+      if (line) {
+        winLine = line;
+        gameOver = true;
+        if (player === 1) {
+          record.w++;
+          sfxWin();
+          elModalTitle.textContent = 'VICTORY! 🏆';
+          elModalTitle.className = 'modal-title win';
+          elModalBody.textContent = `${history.length}수 만에 AI를 꺾고 5목을 완성했습니다!`;
+        } else {
+          record.l++;
+          sfxLose();
+          elModalTitle.textContent = 'AI VICTORY 🤖';
+          elModalTitle.className = 'modal-title lose';
+          elModalBody.textContent = `아쉽게도 AI가 먼저 5목을 완성했습니다. 다시 도전해보세요!`;
+        }
+        localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+        setTimeout(() => elModal.classList.add('active'), 450);
+      } else if (history.length === SIZE * SIZE) {
+        gameOver = true;
+        elModalTitle.textContent = 'DRAW 🤝';
+        elModalTitle.className = 'modal-title win';
+        elModalBody.textContent = '모든 칸이 가득 차 무승부로 종료되었습니다!';
+        setTimeout(() => elModal.classList.add('active'), 300);
+      }
+      updateHUD();
+      drawBoard();
+    }
+
+    function handlePlayerMove(r, c) {
+      if (gameOver || aiThinking || board[r][c] !== 0) return;
+
+      if (twoTapMode) {
+        if (!aimCell || aimCell.r !== r || aimCell.c !== c) {
+          aimCell = { r, c };
+          sfxAim();
+          drawBoard();
+          return;
+        }
+      }
+
+      sfxStonePlayer();
+      placeStone(r, c, 1);
+
+      if (!gameOver) {
+        aiThinking = true;
+        updateHUD();
+        setTimeout(() => {
+          if (gameOver) return;
+          const move = chooseAIMove();
+          aiThinking = false;
+          sfxStoneAI();
+          placeStone(move.r, move.c, 2);
+        }, 240);
+      }
+    }
+
+    function drawBoard() {
+      // Board background
+      ctx.fillStyle = '#1b153b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid lines
+      ctx.strokeStyle = '#4f468c';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < SIZE; i++) {
+        const pos = PAD + i * CELL;
+        ctx.beginPath();
+        ctx.moveTo(PAD, pos);
+        ctx.lineTo(PAD + (SIZE - 1) * CELL, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, PAD);
+        ctx.lineTo(pos, PAD + (SIZE - 1) * CELL);
+        ctx.stroke();
+      }
+
+      // Star points (화점)
+      const stars = [3, 7, 11];
+      ctx.fillStyle = '#7c72c4';
+      for (const r of stars) {
+        for (const c of stars) {
+          ctx.beginPath();
+          ctx.arc(PAD + c * CELL, PAD + r * CELL, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Stones
+      const lastMove = history[history.length - 1];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const p = board[r][c];
+          if (p === 0) continue;
+          const cx = PAD + c * CELL;
+          const cy = PAD + r * CELL;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+          if (p === 1) {
+            ctx.fillStyle = '#0a0b14';
+            ctx.fill();
+            ctx.strokeStyle = '#29adff';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#f5f6ff';
+            ctx.fill();
+            ctx.strokeStyle = '#ff004d';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+
+          if (lastMove && lastMove.r === r && lastMove.c === c) {
+            ctx.fillStyle = p === 1 ? '#29adff' : '#ff004d';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Aim crosshair
+      if (aimCell && !gameOver) {
+        const ax = PAD + aimCell.c * CELL;
+        const ay = PAD + aimCell.r * CELL;
+        ctx.strokeStyle = '#ffec27';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 236, 39, 0.35)';
+        ctx.fill();
+      }
+
+      // Winning beam
+      if (winLine) {
+        const first = winLine[0];
+        const last = winLine[winLine.length - 1];
+        ctx.strokeStyle = '#ffec27';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(PAD + first[1] * CELL, PAD + first[0] * CELL);
+        ctx.lineTo(PAD + last[1] * CELL, PAD + last[0] * CELL);
+        ctx.stroke();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      getAudio();
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const c = Math.round((x - PAD) / CELL);
+      const r = Math.round((y - PAD) / CELL);
+      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+        handlePlayerMove(r, c);
+      }
+    });
+
+    btnAim.addEventListener('click', () => {
+      twoTapMode = !twoTapMode;
+      aimCell = null;
+      updateAimBtn();
+      drawBoard();
+    });
+
+    btnUndo.addEventListener('click', () => {
+      getAudio();
+      if (aiThinking || history.length === 0 || gameOver) return;
+      // Undo AI move + Player move
+      const last = history.pop();
+      board[last.r][last.c] = 0;
+      if (last.player === 2 && history.length > 0) {
+        const prev = history.pop();
+        board[prev.r][prev.c] = 0;
+      }
+      aimCell = null;
+      sfxUndo();
+      updateHUD();
+      drawBoard();
+    });
+
+    btnRestart.addEventListener('click', () => { getAudio(); initGame(); });
+    document.getElementById('btn-modal-new').addEventListener('click', () => { getAudio(); initGame(); });
+    document.getElementById('btn-modal-view').addEventListener('click', () => { elModal.classList.remove('active'); });
+    diffSelect.addEventListener('change', (e) => {
+      difficulty = e.target.value;
+      initGame();
+    });
+
+    updateAimBtn();
+    initGame();
+  </script>
+</body>
+</html>
